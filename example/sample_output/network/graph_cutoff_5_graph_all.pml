@@ -1,4 +1,4 @@
-load 1kx5_dry.pdb, structure
+load 1kx5_dry_internal.pdb
 show_as cartoon, structure
 set cartoon_transparency, 0.6
 show spheres, chain  and resi 1 and (name CA or name C5')

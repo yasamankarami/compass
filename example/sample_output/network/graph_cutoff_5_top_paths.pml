@@ -1,4 +1,4 @@
-load 1kx5_dry.pdb
+load 1kx5_dry_internal.pdb
 select resi_782, chain   and resi 782 and name CA
 select resi_784, chain   and resi 784 and name CA
 show spheres, resi 782 and chain   and name CA

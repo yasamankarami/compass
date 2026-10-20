@@ -139,13 +139,15 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
 
 def process_graph_files_for_communities_and_cliques(results_dir,
                                                     dist_cutoff_graph,
-                                                    dist_cutoff_clique):
+                                                    dist_cutoff_clique,
+                                                    seed=None):
     """
     Processes graph files in the specified directory to detect communities and cliques.
 
     Args:
         results_dir (str): Directory containing the graph files.
         method (str): Community detection method ('leiden' or 'girvan').
+        seed (int, optional): Seed for the Leiden community detection.
     """
     start_time = time.time()  # Record the start time
 
@@ -163,7 +165,7 @@ def process_graph_files_for_communities_and_cliques(results_dir,
             # Define output file names based on the JSON file prefix
             prefix = filename.replace('.json', '')
             # Detect communities based on selected method
-            communities_leiden, modularity_leiden = community_detector.detect_communities_leiden()
+            communities_leiden, modularity_leiden = community_detector.detect_communities_leiden(seed=seed)
             communities_file = os.path.join(results_dir,
                                             f"{prefix}_communities_leiden.txt")
             community_detector.save_communities_to_file(communities_leiden,
@@ -189,12 +191,15 @@ def process_graph_files_for_communities_and_cliques(results_dir,
 
 
 def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
-                           dist_cutoff_clique):
+                           dist_cutoff_clique, communities_seed=None,
+                           cliques_seed=None):
     """
     Generates PyMOL scripts based on the provided graph and file results.
 
     Args:
         results_dir (str): Directory containing result files and JSON graph files.
+        communities_seed (int, optional): Seed for the random community colors.
+        cliques_seed (int, optional): Seed for the random clique colors.
     """
     for filename in os.listdir(results_dir):
         if filename.endswith('.json') and filename.startswith(
@@ -232,7 +237,8 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
             # Generate PyMOL scripts
             if os.path.exists(communities_file):
                 visualizer.communities_pml(communities_file,
-                                           output_pml_communities)
+                                           output_pml_communities,
+                                           seed=communities_seed)
 
             if os.path.exists(centrality_file) and os.path.exists(
                     edge_betweenness_file):
@@ -267,6 +273,7 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                               f"{prefix}_cliques.pml")
             # print("started writing pml for cliques")
             if os.path.exists(cliques_file):
-                visualizer.cliques_pml(cliques_file, output_pml_cliques)
+                visualizer.cliques_pml(cliques_file, output_pml_cliques,
+                                       seed=cliques_seed)
 
             print(f" 🖥️  PyMOL scripts generated.")

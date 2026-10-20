@@ -1,7 +1,52 @@
 [build-system]
-# AVOID CHANGING REQUIRES: IT WILL BE UPDATED BY PYSCAFFOLD!
-requires = ["setuptools>=46.1.0", "setuptools_scm[toml]>=5"]
+requires = ["setuptools>=77", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "compass"
+description = "Communication pathway analysis within protein-nucleic acid complexes from MD simulations"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Roy González Alemán", email = "roy.gonzalez.aleman@gmail.com" },
+    { name = "Sneha Bheemireddy", email = "sbheemireddy@coh.org" },
+    { name = "Yasaman Karami", email = "yasaman.karami@inria.fr" },
+    { name = "Emmanuelle Bignon", email = "emmanuelle.bignon@univ-lorraine.fr" },
+]
+dynamic = ["version"]
+# Only Python 3.11 has been verified against example/sample_output
+requires-python = ">=3.11,<3.12"
+# Exact versions verified against example/sample_output (from environment.yml)
+dependencies = [
+    "biopython==1.84",
+    "igraph==0.11.6",
+    "leidenalg==0.10.2",
+    "matplotlib==3.8.4",
+    "mdtraj==1.9.9",
+    "networkx==3.3",
+    "numba==0.59.1",
+    "numpy==1.26.4",
+    "pandas==2.2.2",
+    "scikit-learn==1.5.1",
+    "scipy==1.13.1",
+    "seaborn==0.13.2",
+    # mdtraj 1.9.9 imports pkg_resources at runtime
+    "setuptools==69.5.1",
+]
+
+[project.optional-dependencies]
+testing = ["pytest==8.3.3"]
+
+[project.urls]
+Source = "https://github.com/yasamankarami/compass"
+Paper = "https://doi.org/10.1101/2025.02.14.638259"
+
+[project.scripts]
+compass = "compass.runner:runner"
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.setuptools_scm]
 # For smarter version schemes and other configuration options,

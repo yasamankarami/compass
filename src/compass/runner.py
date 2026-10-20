@@ -18,6 +18,7 @@ import compass.descriptors.main as mm
 import compass.descriptors.pca as pca
 import compass.descriptors.topo_traj as tt
 import compass.network.generals as gn
+from compass.utils import derive_seed
 
 
 # todo: testing access
@@ -64,7 +65,8 @@ def runner():
     # 4. Perform PCA & generate adjacency matrix from PCA results
     # =========================================================================
     # Select the matrices to be used in the PCA
-    adj_name = pca.run_pca(arg, matrices, n, first_timer)
+    adj_name = pca.run_pca(arg, matrices, n, first_timer,
+                           seed=derive_seed(arg.seed, "pca"))
 
     # =========================================================================
     # 5. Perform network analyses
@@ -72,7 +74,7 @@ def runner():
     # Construct graphs
     arg.adjacency_file = adj_name
     arg.min_dist_matrix_file = matrices_names["MINDIST"]
-    arg.network_dir = join(dict_arg["generals"]["output_dir"], 'network')
+    arg.network_dir = join(arg.out_dir, 'network')
     os.makedirs(arg.network_dir, exist_ok=True)
     dist_cutoffs = [dict_arg["distance cutoffs"]["Graph"],
                     dict_arg["distance cutoffs"]["Cliques"]]
@@ -96,15 +98,18 @@ def runner():
     # Compute communities and cliques
     gn.process_graph_files_for_communities_and_cliques(arg.network_dir,
                                                        dist_cutoffs[0],
-                                                       dist_cutoffs[1])
+                                                       dist_cutoffs[1],
+                                                       seed=derive_seed(arg.seed, "leiden"))
     clique_time = round(time.time() - first_timer, 2)
     print(f' ⏳  Until communities and cliques detection: {clique_time} s')
 
     # =========================================================================
     # 6. Generate PyMOL scripts
     # =========================================================================
-    gn.generate_pymol_scripts(arg.network_dir, arg.pdb_file_path,
-                              dist_cutoffs[0], dist_cutoffs[1])
+    gn.generate_pymol_scripts(
+        arg.network_dir, arg.pdb_file_path, dist_cutoffs[0], dist_cutoffs[1],
+        communities_seed=derive_seed(arg.seed, "pymol_communities"),
+        cliques_seed=derive_seed(arg.seed, "pymol_cliques"))
     if dict_arg["paths"]["find_path"] == 'True':
         source_residues = dict_arg["paths"]["sources"].split(",")
         target_residues = dict_arg["paths"]["targets"].split(",")

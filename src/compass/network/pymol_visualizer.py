@@ -52,13 +52,14 @@ class PyMOLVisualizer:
 
         return communities
 
-    def communities_pml(self, communities_file, output_pml_file):
+    def communities_pml(self, communities_file, output_pml_file, seed=None):
         """
         Generates a PyMOL script to visualize communities.
 
         Args:
             communities_file (str): Path to the file containing communities.
             output_pml_file (str): Path to the output PyMOL script file.
+            seed (int, optional): Seed for the random community colors.
         """
         # Parse the communities file
         communities = self.parse_communities_file(communities_file)
@@ -81,9 +82,11 @@ class PyMOLVisualizer:
             [0.5, 0.5, 0.0],  # Olive
         ]
 
+        rng = random.Random(seed)
+
         def generate_random_color():
             """Generate a random color in RGB format."""
-            return [random.random(), random.random(), random.random()]
+            return [rng.random(), rng.random(), rng.random()]
 
         # Assign colors to communities
         community_colors = {}
@@ -145,7 +148,7 @@ class PyMOLVisualizer:
 
         return cliques
 
-    def cliques_pml(self, cliques_file, output_pml):
+    def cliques_pml(self, cliques_file, output_pml, seed=None):
         """
         Generates a PyMOL script to visualize cliques.
 
@@ -154,6 +157,7 @@ class PyMOLVisualizer:
             cliques_file (str): A file mapping nodes to their clique index.
             edge_betweenness_file (str): Path to the file containing edge betweenness values.
             output_pml (str): Path to the output PyMOL script file.
+            seed (int, optional): Seed for the random clique colors.
         """
         # Parse the cliques file
         cliques = self.parse_cliques_file(cliques_file)
@@ -161,13 +165,14 @@ class PyMOLVisualizer:
         structure = parser.get_structure('structure', self.pdb_file)
 
         # Assign a unique color to each clique and generate PyMOL commands
+        rng = random.Random(seed)
         with open(output_pml, 'w') as f:
             f.write(f"load {self.pdb_file}\n")
             f.write("show cartoon\n")
             f.write("set cartoon_color, grey90\n")
 
             for i, (clique, nodes) in enumerate(cliques.items(), start=1):
-                color = [random.random(), random.random(), random.random()]
+                color = [rng.random(), rng.random(), rng.random()]
                 f.write(
                     f"set_color clique_{i}, [{', '.join(map(str, color))}]\n")
                 # Create a selection for this clique

@@ -25,9 +25,12 @@ class CommunityDetector:
         self.G = G
         self.atom_mapping = atom_mapping if atom_mapping else {}
 
-    def detect_communities_leiden(self):
+    def detect_communities_leiden(self, seed=None):
         """
         Detects communities using the Leiden algorithm.
+
+        Args:
+            seed (int, optional): Seed for Leiden's random number generator.
 
         Returns:
             tuple: A tuple containing:
@@ -49,7 +52,8 @@ class CommunityDetector:
         g.add_edges(edge_list)
 
         # Run Leiden algorithm
-        partition = la.find_partition(g, la.ModularityVertexPartition)
+        partition = la.find_partition(g, la.ModularityVertexPartition,
+                                      seed=seed)
         modularity = partition.modularity
 
         # Convert partition to node-community mapping

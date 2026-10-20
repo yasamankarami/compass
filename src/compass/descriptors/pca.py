@@ -32,17 +32,18 @@ def reshape_matrices(matrices):
     return data
 
 
-def perform_pca(data):
+def perform_pca(data, seed=None):
     """
     Perform PCA on the data
 
     Args:
         data: Data to perform PCA on
+        seed: Seed for sklearn's randomized SVD solver
 
     Returns:
         pca_result: PCA result
     """
-    pca = PCA(n_components=2)
+    pca = PCA(n_components=2, random_state=seed)
     # concatenated_data = np.concatenate(data, axis=0)
     # scaler = StandardScaler()
     # standardized_data = scaler.fit_transform(data)
@@ -116,7 +117,7 @@ def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
     return adjacency_matrix
 
 
-def run_pca(arg, matrices, n, first_timer):
+def run_pca(arg, matrices, n, first_timer, seed=None):
     """
     Perform PCA on the selected matrices
 
@@ -125,6 +126,7 @@ def run_pca(arg, matrices, n, first_timer):
         matrices: list of matrices to be used in the PCA
         n: number of residues
         first_timer: initial time for time tracking
+        seed: seed for the PCA solver
     """
     # Select the matrices to be used in the PCA
     gc_mat = matrices["GC"]["data"]
@@ -146,7 +148,7 @@ def run_pca(arg, matrices, n, first_timer):
     plt.savefig("plot_cp.png")
     '''
     # Perform PCA & generate adjacency matrix
-    pca_result = perform_pca(data)
+    pca_result = perform_pca(data, seed=seed)
     del data
     adj_mat_raw = calc_adjacency_matrix(pca_result)
     adj_mat = adj_mat_raw.toarray()
