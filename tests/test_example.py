@@ -56,11 +56,24 @@ def test_same_output_files(output_dir):
     assert list_outputs(output_dir) == list_outputs(REFERENCE_DIR)
 
 
+# mdtraj stamps the current date into every PDB it writes
+PDB_DATE_STAMP = b"REMARK   1 CREATED WITH MDTraj"
+
+
+def comparable_bytes(path):
+    """File contents, without the lines that change from run to run"""
+    content = path.read_bytes()
+    if path.suffix == ".pdb":
+        content = b"".join(line for line in content.splitlines(keepends=True)
+                           if not line.startswith(PDB_DATE_STAMP))
+    return content
+
+
 @pytest.mark.parametrize("name", COMPARED_FILES)
 def test_output_matches_reference(output_dir, name):
     produced, expected = output_dir / name, REFERENCE_DIR / name
     assert produced.is_file(), f"{name} was not produced"
-    if produced.read_bytes() == expected.read_bytes():
+    if comparable_bytes(produced) == comparable_bytes(expected):
         return
 
     detail = ""
