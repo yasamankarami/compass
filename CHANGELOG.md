@@ -24,3 +24,7 @@
   the simulation box) and MI was computed as ½ ln(1 + r²). Now the Gaussian mutual information
   of the 3-D positions, GC = √(1 − exp(−2I/3)), with GC = 1 on the diagonal. Ported from
   Alireza Noroozi's fork. Affects GC, MI, ADJACENCY and every weight-dependent network output.
+- **Fixed:** the salt-bridge distance test compared against k^k instead of k² (0.32^0.32,
+  an effective 8.3 Å instead of 3.2 Å), so once two residues touched anywhere, any acidic O
+  within 8.3 Å of a basic N counted as a salt bridge (e.g. i/i+4 pairs on the same helix).
+  Affects SALTBRIDGES, INTERACTIONS, ADJACENCY and weight-dependent network outputs.

@@ -194,7 +194,7 @@ set dash_width, 6.61, edge_82_821
 select resi_955, chain   and resi 955 and name CA
 show spheres, resi 955 and chain   and name CA
 distance edge_82_955, chain   and resi 82 and name C5', chain   and resi 955 and name CA
-set dash_width, 3.45, edge_82_955
+set dash_width, 3.48, edge_82_955
 select resi_836, chain   and resi 836 and name CA
 show spheres, resi 836 and chain   and name CA
 distance edge_836_955, chain   and resi 836 and name CA, chain   and resi 955 and name CA

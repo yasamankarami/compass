@@ -2166,7 +2166,7 @@ set sphere_scale, 0.39, chain  and resi 1081 and (name CA or name C5')
 show spheres, chain  and resi 1082 and (name CA or name C5')
 set sphere_scale, 0.30, chain  and resi 1082 and (name CA or name C5')
 show spheres, chain  and resi 1083 and (name CA or name C5')
-set sphere_scale, 0.38, chain  and resi 1083 and (name CA or name C5')
+set sphere_scale, 0.37, chain  and resi 1083 and (name CA or name C5')
 show spheres, chain  and resi 1084 and (name CA or name C5')
 set sphere_scale, 0.30, chain  and resi 1084 and (name CA or name C5')
 show spheres, chain  and resi 1085 and (name CA or name C5')
@@ -3514,7 +3514,7 @@ set dash_width, 0.52, edge_82_828
 distance edge_82_951, chain   and resi 82 and (name CA or name C5'), chain   and resi 951 and (name CA or name C5')
 set dash_width, 0.80, edge_82_951
 distance edge_82_955, chain   and resi 82 and (name CA or name C5'), chain   and resi 955 and (name CA or name C5')
-set dash_width, 2.95, edge_82_955
+set dash_width, 2.98, edge_82_955
 distance edge_82_960, chain   and resi 82 and (name CA or name C5'), chain   and resi 960 and (name CA or name C5')
 set dash_width, 1.81, edge_82_960
 distance edge_82_961, chain   and resi 82 and (name CA or name C5'), chain   and resi 961 and (name CA or name C5')
@@ -3916,7 +3916,7 @@ set dash_width, 0.59, edge_111_184
 distance edge_111_185, chain   and resi 111 and (name CA or name C5'), chain   and resi 185 and (name CA or name C5')
 set dash_width, 0.52, edge_111_185
 distance edge_111_1060, chain   and resi 111 and (name CA or name C5'), chain   and resi 1060 and (name CA or name C5')
-set dash_width, 0.97, edge_111_1060
+set dash_width, 0.99, edge_111_1060
 distance edge_112_113, chain   and resi 112 and (name CA or name C5'), chain   and resi 113 and (name CA or name C5')
 set dash_width, 0.55, edge_112_113
 distance edge_112_182, chain   and resi 112 and (name CA or name C5'), chain   and resi 182 and (name CA or name C5')
@@ -13564,7 +13564,7 @@ set dash_width, 0.50, edge_1180_1209
 distance edge_1180_1210, chain   and resi 1180 and (name CA or name C5'), chain   and resi 1210 and (name CA or name C5')
 set dash_width, 0.52, edge_1180_1210
 distance edge_1180_1213, chain   and resi 1180 and (name CA or name C5'), chain   and resi 1213 and (name CA or name C5')
-set dash_width, 1.39, edge_1180_1213
+set dash_width, 1.41, edge_1180_1213
 distance edge_1181_1182, chain   and resi 1181 and (name CA or name C5'), chain   and resi 1182 and (name CA or name C5')
 set dash_width, 0.52, edge_1181_1182
 distance edge_1181_1183, chain   and resi 1181 and (name CA or name C5'), chain   and resi 1183 and (name CA or name C5')

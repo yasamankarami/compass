@@ -107,7 +107,7 @@ def find_sb(frame_coords, oxy_i, nitro_j, k):
     # Constants
     n1 = oxy_i.size
     n2 = nitro_j.size
-    min_dist_squared = k ** k
+    cutoff_squared = k * k
 
     # Find minimum distance using square values to save time
     for i in range(n1):
@@ -120,7 +120,7 @@ def find_sb(frame_coords, oxy_i, nitro_j, k):
                     + (coords1[1] - coords2[1]) ** 2
                     + (coords1[2] - coords2[2]) ** 2
             )
-            if dist_squared < min_dist_squared:
+            if dist_squared < cutoff_squared:
                 return True
     return False
 
