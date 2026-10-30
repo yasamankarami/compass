@@ -9,6 +9,27 @@ import numpy as np
 from numba import njit
 from numba.typed.typeddict import Dict
 
+# Residue names of nucleotides (with optional 5'/3' terminal markers)
+DNA_RESNAMES = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
+RNA_RESNAMES = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
+
+
+def select_representative_atoms(topology):
+    """
+    Select the atom that represents each residue: CA for amino acids and C5'
+    for nucleotides
+
+    Args:
+        topology: topology in mdtraj format
+
+    Returns:
+        all_atoms: sorted indices of the representative atoms
+    """
+    ca_atoms = topology.select("name CA")
+    p_atoms = topology.select(
+        f'({DNA_RESNAMES} or {RNA_RESNAMES}) and name "C5\'"')
+    return sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+
 
 def prepare_datastructures(arg, first_timer):
     """
@@ -50,10 +71,7 @@ def prepare_datastructures(arg, first_timer):
     oxy, nitro = get_sb_indices(full_topo, atoms_to_resids)
     donors, hydros, acceptors = \
         get_dha_indices(mini_traj, arg.heavies, atoms_to_resids)
-    corr_indices_raw = get_calpha_p_indices(mini_traj, atoms_to_resids,
-                                            map_file=map_file,
-                                            numba=False).keys()
-    corr_indices = list(corr_indices_raw)
+    corr_indices = list(calphas.keys())
 
     prep_time = round(time.time() - first_timer, 2)
     print(f" 📋 System details: number of trajectories are {len(trajs)}")
@@ -99,14 +117,7 @@ def get_resids_indices(trajectory):
     # Parse the topological information
     df = trajectory.topology.to_dataframe()[0]
 
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+    all_atoms = select_representative_atoms(trajectory.topology)
     res_names = [trajectory.topology.atom(i).residue.name for i in all_atoms]
     unique_res_names = np.unique(res_names)
     # print(unique_res_names)
@@ -155,15 +166,7 @@ def get_corr_indices(trajectory, map_file):
         all_atoms: indices of all atoms to be considered for correlation
     """
 
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    # all_atoms = (np.concatenate((ca_atoms, p_atoms)))
-    all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+    all_atoms = select_representative_atoms(trajectory.topology)
 
     # Write atom details to the specified map_file
     with open(map_file, 'w') as file:
@@ -177,28 +180,20 @@ def get_corr_indices(trajectory, map_file):
     return np.asarray(all_atoms, dtype=np.int32)
 
 
-def get_calpha_p_indices(trajectory, atoms_to_resids, map_file, numba=True):
+def get_calpha_p_indices(trajectory, atoms_to_resids, map_file):
     """
     Get atomic indices for C-alpha atoms
 
     Args:
         trajectory: trajectory loaded in mdtraj format
         atoms_to_resids: dict mapping atoms indices to residues indices
-        numba: whether to return a numba dict or a regular dict
+        map_file: path of the mapping file to write
 
     Returns:
-        alphas: indices of C-alpha atoms
+        alphas: numba Dict of indices of C-alpha atoms
     """
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    all_atoms = (np.concatenate((ca_atoms, p_atoms)).astype(int))
-    n_resids = len(all_atoms)
     calphas_p_raw = get_corr_indices(trajectory, map_file)
+    n_resids = len(calphas_p_raw)
     # print(np.shape(calphas_p_raw),n_resids)
     calphas_p = {i: atoms_to_resids[calphas_p_raw[i]] for i in range(n_resids)}
 
@@ -206,11 +201,7 @@ def get_calpha_p_indices(trajectory, atoms_to_resids, map_file, numba=True):
         raise ValueError("\nThe number of calphas + P atoms is different from"
                          " the number of residues")
 
-    if numba:
-        alphas = pydict_to_numbadict(calphas_p)
-    else:
-        alphas = calphas_p
-    return alphas
+    return pydict_to_numbadict(calphas_p)
 
 
 def get_sb_indices(topo_df, atoms_to_resids):

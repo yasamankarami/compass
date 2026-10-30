@@ -5,6 +5,8 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from compass.descriptors.topo_traj import select_representative_atoms
+
 
 class ReadFiles:
     """
@@ -25,7 +27,7 @@ class ReadFiles:
 
     def atom_mapping(self, file_path):
         """
-        Extracts CA atoms for amino acids and P or O5' atoms for nucleic acids from a topology.
+        Extracts the representative atoms (CA for amino acids, C5' for nucleotides) from a topology.
 
         Returns:
             tuple: A tuple containing:
@@ -36,12 +38,7 @@ class ReadFiles:
         trajectory = md.load(file_path)
         topology = trajectory.topology
 
-        ca_atoms = trajectory.topology.select('name CA')
-        dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-        rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-        p_atoms = trajectory.topology.select(
-            f'({dna} or {rna}) and name "C5\'"')
-        all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+        all_atoms = select_representative_atoms(topology)
 
         atom_mapping = {}  # Maps node index to atom information
         atoms = []
