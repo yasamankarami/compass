@@ -71,7 +71,7 @@ def prepare_datastructures(arg, first_timer):
     oxy, nitro = get_sb_indices(full_topo, atoms_to_resids)
     donors, hydros, acceptors = \
         get_dha_indices(mini_traj, arg.heavies, atoms_to_resids)
-    corr_indices = list(calphas.keys())
+    corr_indices = [calphas[i] for i in range(len(calphas))]
 
     prep_time = round(time.time() - first_timer, 2)
     print(f" 📋 System details: number of trajectories are {len(trajs)}")
@@ -182,7 +182,7 @@ def get_corr_indices(trajectory, map_file):
 
 def get_calpha_p_indices(trajectory, atoms_to_resids, map_file):
     """
-    Get atomic indices for C-alpha atoms
+    Get the representative atom (CA / C5') of each residue
 
     Args:
         trajectory: trajectory loaded in mdtraj format
@@ -190,16 +190,17 @@ def get_calpha_p_indices(trajectory, atoms_to_resids, map_file):
         map_file: path of the mapping file to write
 
     Returns:
-        alphas: numba Dict of indices of C-alpha atoms
+        alphas: numba Dict mapping each residue index to the atom index of
+                its representative atom
     """
     calphas_p_raw = get_corr_indices(trajectory, map_file)
     n_resids = len(calphas_p_raw)
-    # print(np.shape(calphas_p_raw),n_resids)
-    calphas_p = {i: atoms_to_resids[calphas_p_raw[i]] for i in range(n_resids)}
 
-    if len(calphas_p) != n_resids:
-        raise ValueError("\nThe number of calphas + P atoms is different from"
-                         " the number of residues")
+    # Residue index -> atom index of its representative atom
+    calphas_p = {int(atoms_to_resids[atom]): int(atom) for atom in calphas_p_raw}
+
+    if sorted(calphas_p) != list(range(n_resids)):
+        raise ValueError("\nEach residue must have exactly one CA or C5' atom")
 
     return pydict_to_numbadict(calphas_p)
 

@@ -176,31 +176,27 @@ def get_chunk_info(traj_coords, resids_to_atoms, resids_to_noh, nb_cut, sb_cut,
 
 
 @njit(parallel=True)
-def get_chunk_cp(traj_coords, resids_to_atoms, pair_cp_sum, calphas):
+def get_chunk_cp(traj_coords, resids_to_atoms, ave_pair_cp, calphas):
     """
-    Get the minimum distance between every pair of residues averaged along
-    the trajectory
+    Sum, over the frames of a chunk, the squared deviation of every pairwise
+    CA/C5' distance from its trajectory average (numerator of the CP variance)
 
     Args:
-        traj_coords: xyz coordinates of the trajectory
+        traj_coords: xyz coordinates of the trajectory chunk
         resids_to_atoms: dict mapping residues indices to the atoms indices
+        ave_pair_cp: average along the whole trajectory of the distance
+                     between the CA/C5' atoms of every pair of residues
         calphas: dict mapping residues indices to their calpha atoms indices
-        pair_cp_sum: pairwise sum of the distances between calpha atoms
 
     Returns:
-        ave_pair_min_dist: average along the trajectory of the minimum distance
-                           between every pair of residues
-        percent_nb: percent of non-bonded contacts occupancy between every
-                         pair of residues
+        cp_values: per-pair sum of squared deviations over the chunk's frames
     """
     # Constants
     n_resids = len(resids_to_atoms)
     n_pairs = int(n_resids * (n_resids - 1) / 2)
     n_frames = len(traj_coords)
-    # print(n_resids, n_pairs, n_frames, "get_chunk_cp in main")
 
     # Get the cp in a second pass to avoid RAM issues
-    ave_pair_cp = pair_cp_sum / n_frames
     cp_values = np.zeros(n_pairs)
     for frame in prange(n_frames):
         k = 0
