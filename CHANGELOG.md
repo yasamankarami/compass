@@ -19,3 +19,8 @@
   a final 1-frame chunk) instead of the mean itself, so it measured roughly the squared mean
   distance instead of the variance of the distance (paper Eq. 4). Affects COMMPROP, ADJACENCY
   and every weight-dependent network output (centralities, edge betweenness, hotspots, top paths).
+- **Fixed:** GC and MI did not implement the paper's Eqs. 1–3: the x/y/z covariances were
+  averaged into a single number (which made results depend on the molecule's orientation in
+  the simulation box) and MI was computed as ½ ln(1 + r²). Now the Gaussian mutual information
+  of the 3-D positions, GC = √(1 − exp(−2I/3)), with GC = 1 on the diagonal. Ported from
+  Alireza Noroozi's fork. Affects GC, MI, ADJACENCY and every weight-dependent network output.

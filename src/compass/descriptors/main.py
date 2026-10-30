@@ -104,7 +104,7 @@ def compute_descriptors(mini_traj, trajs, arg, resids_to_atoms, resids_to_noh,
     cp = pair_cp_sum2 / n_frames * 100
 
     # Compute MI & GC
-    mi, gc = corr.compute_gc_matrix(corr_coords, num_atoms_per_residue=3)
+    mi, gc = corr.compute_gc_matrix(corr_coords)
 
     running_time = round(time.time() - first_timer, 2)
     print(f" 📋 System details: number of frames are {n_frames}")
