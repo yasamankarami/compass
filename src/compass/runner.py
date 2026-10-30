@@ -4,21 +4,39 @@ Run the computation of descriptors
 """
 
 # %%
+import argparse
 import os
 import time
 from os.path import join
 from resource import getrusage as resource_usage, RUSAGE_SELF
 from time import time as timestamp
-import sys
 import mdtraj as md
 
+import compass
 import compass.descriptors.config as cfg
 import compass.descriptors.geometry as geom
 import compass.descriptors.main as mm
 import compass.descriptors.pca as pca
 import compass.descriptors.topo_traj as tt
 import compass.network.generals as gn
-from compass.utils import derive_seed
+from compass.utils import derive_seed, write_provenance
+
+
+def parse_cli():
+    """
+    Parse the command line
+
+    Returns:
+        cli: namespace with the path to the configuration file
+    """
+    parser = argparse.ArgumentParser(
+        prog="compass",
+        description="Communication pathway analysis within protein-nucleic "
+                    "acid complexes from MD simulations")
+    parser.add_argument("config", help="path to the configuration file")
+    parser.add_argument("--version", action="version",
+                        version=f"compass {compass.__version__}")
+    return parser.parse_args()
 
 
 def runner():
@@ -30,12 +48,15 @@ def runner():
     # =========================================================================
     start_time, start_resources = timestamp(), resource_usage(RUSAGE_SELF)
     first_timer = time.time()
-    # Parse configuration file
-    if len(sys.argv) != 2:
-        raise ValueError(
-            '\ncompass syntax is: compass path-to-config-file')
-    config_path = sys.argv[1]
+    # Parse command line and configuration file
+    config_path = parse_cli().config
     arg, dict_arg = cfg.parse_params(config_path)
+
+    # Derive one seed per stochastic step and record how this run was made
+    seeds = {step: derive_seed(arg.seed, step) for step in
+             ("pca", "leiden", "pymol_communities", "pymol_cliques")}
+    write_provenance(arg, dict_arg, config_path, seeds,
+                     join(arg.out_dir, "provenance.json"))
 
     # Prepare data structures
     (mini_traj, trajs, resids_to_atoms, resids_to_noh, calphas, oxy, nitro,
@@ -65,7 +86,7 @@ def runner():
     # =========================================================================
     # Select the matrices to be used in the PCA
     adj_name = pca.run_pca(arg, matrices, n, first_timer,
-                           seed=derive_seed(arg.seed, "pca"))
+                           seed=seeds["pca"])
 
     # =========================================================================
     # 5. Perform network analyses
@@ -98,7 +119,7 @@ def runner():
     gn.process_graph_files_for_communities_and_cliques(arg.network_dir,
                                                        dist_cutoffs[0],
                                                        dist_cutoffs[1],
-                                                       seed=derive_seed(arg.seed, "leiden"))
+                                                       seed=seeds["leiden"])
     clique_time = round(time.time() - first_timer, 2)
     print(f' ⏳  Until communities and cliques detection: {clique_time} s')
 
@@ -107,8 +128,8 @@ def runner():
     # =========================================================================
     gn.generate_pymol_scripts(
         arg.network_dir, arg.pdb_file_path, dist_cutoffs[0], dist_cutoffs[1],
-        communities_seed=derive_seed(arg.seed, "pymol_communities"),
-        cliques_seed=derive_seed(arg.seed, "pymol_cliques"))
+        communities_seed=seeds["pymol_communities"],
+        cliques_seed=seeds["pymol_cliques"])
     if dict_arg["paths"]["find_path"] == 'True':
         source_residues = dict_arg["paths"]["sources"].split(",")
         target_residues = dict_arg["paths"]["targets"].split(",")

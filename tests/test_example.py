@@ -29,8 +29,12 @@ def list_outputs(root, with_images=True):
     )
 
 
+# Contents that change from run to run (dates, versions, paths): presence only
+NOT_COMPARED = {"provenance.json"}
+
 # PNG contents depend on the matplotlib version, so only their presence is checked
-COMPARED_FILES = list_outputs(REFERENCE_DIR, with_images=False)
+COMPARED_FILES = [name for name in list_outputs(REFERENCE_DIR, with_images=False)
+                  if Path(name).name not in NOT_COMPARED]
 
 
 @pytest.fixture(scope="module")
