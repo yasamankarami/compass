@@ -1,10 +1,7 @@
 import heapq
 import time
 
-import matplotlib.pyplot as plt
 import networkx as nx
-import numpy as np
-import seaborn as sns
 
 
 class NetworkParameters:
@@ -18,8 +15,8 @@ class NetworkParameters:
 
     Attributes:
         G (nx.Graph): The network graph object.
-        atom_mapping (dict): Maps node indices to atom information (chain, residue name,
-                           residue number, atom name).
+        atom_mapping (dict): Maps node indices to atom information (residue name,
+                           atom name, residue number, chain).
     """
 
     def __init__(self, G, atom_mapping=None):
@@ -29,7 +26,7 @@ class NetworkParameters:
         Args:
             G (nx.Graph): Network graph with weighted edges.
             atom_mapping (dict, optional): Dictionary mapping node indices to atom information.
-                Expected format: {node_id: (chain, residue_name, residue_number, atom_name)}
+                Expected format: {node_id: (residue_name, atom_name, residue_number, chain)}
         """
         self.G = G
         self.atom_mapping = atom_mapping if atom_mapping else {}
@@ -227,93 +224,6 @@ class NetworkParameters:
 
         print(
             f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
-
-    def calculate_shortest_path_between_residues(self, residue1, residue2):
-        """
-        Calculates the shortest path between two residues.
-
-        Args:
-            residue1 (str): The first residue node index.
-            residue2 (str): The second residue node index.
-
-        Returns:
-            tuple: The shortest path length and the path as a list of nodes.
-        """
-        try:
-            length, path = nx.single_source_dijkstra(self.G, residue1,
-                                                     target=residue2)
-            return length, path
-        except nx.NetworkXNoPath:
-            return float('inf'), []
-
-    def save_paths_and_create_heatmap(self, shortest_path_lengths,
-                                      heatmap_file, title, cbar_label):
-        """
-        Creates a heatmap of the shortest paths.
-
-        Args:
-            shortest_path_lengths (dict): A dictionary of shortest path lengths.
-            heatmap_file (str): Path to the file where the heatmap will be saved.
-            title (str): Title of the heatmap.
-            cbar_label (str): Label for the color bar.
-        """
-        start_time = time.time()
-
-        # Create a matrix for the heatmap
-        num_nodes = len(self.G.nodes())
-        data_matrix = np.zeros((num_nodes, num_nodes))
-
-        for source, paths in shortest_path_lengths.items():
-            for target, length in paths.items():
-                data_matrix[int(source)][int(target)] = length
-                data_matrix[int(target)][
-                    int(source)] = length  # Ensure symmetry
-
-        # Replace inf values in the data matrix with 0
-        data_matrix[np.isinf(data_matrix)] = 0
-        # Determine the minimum and maximum values for the color scale
-        vmin = np.min(data_matrix)
-        vmax = np.max(data_matrix)
-        # Plot the heatmap
-        plt.figure(figsize=(10, 8))
-        sns.heatmap(data_matrix, annot=False, fmt=".2f", cmap="viridis",
-                    cbar_kws={'label': cbar_label}, vmin=vmin, vmax=vmax)
-        # Set titles and labels
-        plt.title(title)
-        plt.xlabel("Node Index")
-        plt.ylabel("Node Index")
-        # Save the heatmap to the specified file
-        plt.savefig(heatmap_file)
-        plt.close()
-        end_time = time.time()
-        print(
-            f"Heatmap created and saved in {end_time - start_time:.2f} seconds")
-
-    def generate_paths_chunk(self, start_nodes, source_node, target_node):
-        """
-        Separate method for path generation to enable pickling
-
-        Args:
-            start_nodes (list): Nodes to start path generation from
-            source_node (int): Source node
-            target_node (int): Target node
-
-        Returns:
-            list: Paths found in this chunk
-        """
-        chunk_paths = []
-        for start_node in start_nodes:
-            try:
-                paths = list(nx.all_simple_paths(
-                    self.G,
-                    source=int(source_node),
-                    target=int(target_node),
-                    cutoff=None
-                ))
-                chunk_paths.extend(paths)
-            except nx.NetworkXNoPath:
-                continue
-        return chunk_paths
 
     def find_alternative_paths(self, source_residue, target_residue,
                                alt_paths_file, k=2):

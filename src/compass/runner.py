@@ -21,7 +21,6 @@ import compass.network.generals as gn
 from compass.utils import derive_seed
 
 
-# todo: testing access
 def runner():
     """
     Entry point for running the compass workflow
@@ -58,7 +57,7 @@ def runner():
     # =========================================================================
     n = len(resids_to_atoms)
     matrices, matrices_names = geom.process_matrices(
-        arg, n, calphas, ave_min_dist, occ_nb, cp, occ_sb, occ_hb, occ_int, mi,
+        arg, n, ave_min_dist, occ_nb, cp, occ_sb, occ_hb, occ_int, mi,
         gc, first_timer)
 
     # =========================================================================

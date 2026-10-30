@@ -44,12 +44,7 @@ def perform_pca(data, seed=None):
         pca_result: PCA result
     """
     pca = PCA(n_components=2, random_state=seed)
-    # concatenated_data = np.concatenate(data, axis=0)
-    # scaler = StandardScaler()
-    # standardized_data = scaler.fit_transform(data)
-    # pca_result = pca.fit_transform(data)
     pca_result = pca.fit_transform(data)
-    # print(pca_result)
     return pca_result
 
 
@@ -132,21 +127,11 @@ def run_pca(arg, matrices, n, first_timer, seed=None):
     gc_mat = matrices["GC"]["data"]
     int_mat = matrices["INTERACTIONS"]["data"]
     cp_mat = matrices["COMMPROP"]["data"]
-    dist_mat = matrices["MINDIST"]["data"]
     matrices = [gc_mat, int_mat, cp_mat]
 
     data = reshape_matrices(matrices)
     del matrices
-    '''
-    #checking the inverse of cp
-    print("started plotting cp")
-    sns.heatmap(cp_mat, cmap='viridis', cbar=True)
-    plt.title('Heatmap of cp_mat')
 
-    # Show the plot
-    plt.tight_layout()
-    plt.savefig("plot_cp.png")
-    '''
     # Perform PCA & generate adjacency matrix
     pca_result = perform_pca(data, seed=seed)
     del data
@@ -162,12 +147,3 @@ def run_pca(arg, matrices, n, first_timer, seed=None):
     pca_time = round(time.time() - first_timer, 2)
     print(f" ⏱️  Until PCA & Adjacency matrix computing: {pca_time} s")
     return adj_name
-
-# =============================================================================
-# Debugging area
-# =============================================================================
-# matrices = []
-# data = reshape_matrices(matrices)
-# del matrices
-# pca_result = perform_pca(data)
-# adjacency_matrix = calc_adjacency_matrix(pca_result)

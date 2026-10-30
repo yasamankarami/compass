@@ -76,22 +76,6 @@ class ReadFiles:
         print(f" 🕸️  Graph network construction is complete.")
         return atom_mapping, atoms
 
-    def parse_mapping(atom_mapping):
-        """
-        Parses atom mapping to extract residues information.
-
-        Args:
-            atom_mapping (dict): A dictionary mapping atom indices to atom information.
-
-        Returns:
-            list: A list of tuples (chain_id, res_num, atom_name).
-        """
-        residues = []
-        for index, (
-        res_name, atom_name, res_num, chain_id) in atom_mapping.items():
-            residues.append((chain_id, res_num, atom_name))
-        return residues
-
     def load_graph_and_mapping(self, input_file):
         """
         Loads the graph and atom mapping from a JSON file.
