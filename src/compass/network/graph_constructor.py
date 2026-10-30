@@ -2,6 +2,7 @@ import json
 
 import matplotlib.pyplot as plt
 import networkx as nx
+import numpy as np
 
 from compass.network import read_files as rf
 
@@ -54,12 +55,18 @@ class GraphConstructor:
         for i in range(num_nodes):
             G.add_node(i)
 
-        # Add edges based on the distance and adjacency matrices
+        # Add edges based on the distance and adjacency matrices. The weight is
+        # the coupling (high = strong); networkx path algorithms minimise the
+        # attribute they are given, so paths and centralities use the cost
+        # -log(coupling) instead: the shortest path then maximises the product
+        # of couplings. The floor avoids zero-cost edges for couplings of 1.
         for i in range(num_nodes):
             for j in range(i + 1, num_nodes):
+                coupling = adjacency_matrix[i, j]
                 if min_dist_matrix[i, j] < int(distance_cutoff) and \
-                        adjacency_matrix[i, j] > 0:
-                    G.add_edge(i, j, weight=adjacency_matrix[i, j])
+                        coupling > 0:
+                    G.add_edge(i, j, weight=coupling,
+                               cost=max(-np.log(coupling), 1e-6))
         return G
 
     def save_graph_and_mapping(self, G, atom_mapping, output_file):

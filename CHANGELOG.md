@@ -28,3 +28,12 @@
   an effective 8.3 Å instead of 3.2 Å), so once two residues touched anywhere, any acidic O
   within 8.3 Å of a basic N counted as a salt bridge (e.g. i/i+4 pairs on the same helix).
   Affects SALTBRIDGES, INTERACTIONS, ADJACENCY and weight-dependent network outputs.
+- **Fixed:** edge weights (couplings, high = strong) were used directly as path costs, so
+  shortest paths, betweenness and closeness favoured the weakest couplings, and the "top"
+  paths were ranked weakest first. Paths now minimise cost = −log(coupling), i.e. maximise
+  the product of couplings, and top paths are ranked strongest first. Graph JSONs gain a
+  `cost` attribute; `weight` still holds the coupling. Affects centralities, edge
+  betweenness, hotspots, top paths and alternative paths.
+  **Known limitation:** with the current adjacency, the strongest paths are single edges
+  between neighbouring residues (coupling 1.0), so the top-paths file is not informative
+  until the ranking criterion is revised; the file and the run log say so.

@@ -3,6 +3,14 @@ import time
 
 import networkx as nx
 
+# The top-path ranking follows the paper (strongest paths first), but the
+# selection criterion is pending a method decision: with the current adjacency,
+# the strongest paths are often single edges between neighbouring residues
+TOP_PATHS_NOTE = ("NOTE: paths are ranked strongest first (lowest cost "
+                  "-log(coupling)); the ranking criterion is pending a method "
+                  "decision, and with the current adjacency the strongest "
+                  "paths are often single edges between neighbouring residues")
+
 
 class NetworkParameters:
     """
@@ -86,7 +94,7 @@ class NetworkParameters:
             try:
                 # Compute all shortest paths from source in one call
                 distances, paths = nx.single_source_dijkstra(self.G, source,
-                                                             weight='weight')
+                                                             weight='cost')
                 # This avoids redundant path storage
                 for target in (n for n in nodes if n > source):
                     if target in paths:
@@ -116,12 +124,12 @@ class NetworkParameters:
         total_residues = len(nodes)
         residue_threshold = 0.2 * total_residues
 
-        # Create and sort path list by length (descending)
+        # Create and sort path list by cost (ascending: strongest paths first)
         path_list = [
             (source, target, length)
             for (source, target), length in path_lengths.items()
         ]
-        path_list.sort(key=lambda x: x[2], reverse=True)
+        path_list.sort(key=lambda x: x[2])
 
         # Collect paths until reaching threshold
         collected_paths = []
@@ -189,6 +197,7 @@ class NetworkParameters:
         """
         with open(top_file, 'w') as file:
             file.write("Top 50 Shortest Paths:\n")
+            file.write(f"{TOP_PATHS_NOTE}\n")
             unique_top_paths = set()
 
             for source, target, length in top_paths:
@@ -224,6 +233,7 @@ class NetworkParameters:
 
         print(
             f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
+        print(f" ⚠️  {TOP_PATHS_NOTE}")
 
     def find_alternative_paths(self, source_residue, target_residue,
                                alt_paths_file, k=2):
@@ -263,7 +273,7 @@ class NetworkParameters:
 
             # Find the initial shortest path
             try:
-                path = nx.shortest_path(self.G, node1, node2, weight='weight')
+                path = nx.shortest_path(self.G, node1, node2, weight='cost')
                 A.append(path)
             except nx.NetworkXNoPath:
                 return []
@@ -292,7 +302,7 @@ class NetworkParameters:
                     try:
                         # Find new path from spur node to target
                         spur_path = nx.shortest_path(self.G, spur_node, node2,
-                                                     weight='weight')
+                                                     weight='cost')
                         total_path = root_path[:-1] + spur_path
                         if total_path not in B:
                             heapq.heappush(B, total_path)
@@ -360,8 +370,8 @@ class NetworkParameters:
             tuple: A tuple containing dictionaries for betweenness, closeness, and degree centralities.
         """
         start_time = time.time()
-        betweenness = nx.betweenness_centrality(self.G, weight='weight')
-        closeness = nx.closeness_centrality(self.G, distance='weight')
+        betweenness = nx.betweenness_centrality(self.G, weight='cost')
+        closeness = nx.closeness_centrality(self.G, distance='cost')
         degree = dict(self.G.degree())
         end_time = time.time()
         return betweenness, closeness, degree
@@ -394,7 +404,7 @@ class NetworkParameters:
         """
         start_time = time.time()
         edge_betweenness = nx.edge_betweenness_centrality(self.G,
-                                                          weight='weight')
+                                                          weight='cost')
         end_time = time.time()
         return edge_betweenness
 
