@@ -15,3 +15,7 @@
   and every network output that depends on edge weights (centralities, edge betweenness,
   hotspots, top paths). Edges themselves, communities and cliques are unchanged.
   Residues without exactly one CA or C5' atom now stop the run with an error.
+- **Fixed:** CP subtracted the mean distance divided by the chunk size (100 frames, or 1 for
+  a final 1-frame chunk) instead of the mean itself, so it measured roughly the squared mean
+  distance instead of the variance of the distance (paper Eq. 4). Affects COMMPROP, ADJACENCY
+  and every weight-dependent network output (centralities, edge betweenness, hotspots, top paths).
