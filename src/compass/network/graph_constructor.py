@@ -78,8 +78,14 @@ class GraphConstructor:
             atom_mapping (dict): The atom mapping to save.
             output_file (str): Path to the output JSON file.
         """
+        # Keep the edges under "links" whatever the networkx version: 3.6 made
+        # "edges" the default, and before 3.4 there is no argument to choose
+        try:
+            graph = nx.readwrite.json_graph.node_link_data(G, edges="links")
+        except TypeError:
+            graph = nx.readwrite.json_graph.node_link_data(G)
         data = {
-            'graph': nx.readwrite.json_graph.node_link_data(G),
+            'graph': graph,
             'atom_mapping': atom_mapping
         }
         with open(output_file, 'w') as f:

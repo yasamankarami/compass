@@ -15,28 +15,29 @@ authors = [
     { name = "Emmanuelle Bignon", email = "emmanuelle.bignon@univ-lorraine.fr" },
 ]
 dynamic = ["version"]
-# Only Python 3.11 has been verified against example/sample_output
-requires-python = ">=3.11,<3.12"
-# Exact versions verified against example/sample_output (from environment.yml)
+
+requires-python = ">=3.10" #see the compat_matrix.py script in the scripts to see how we got to this dependency ranges
 dependencies = [
-    "biopython==1.84",
-    "igraph==0.11.6",
-    "leidenalg==0.10.2",
-    "matplotlib==3.8.4",
-    "mdtraj==1.9.9",
-    "networkx==3.3",
-    "numba==0.59.1",
-    "numpy==1.26.4",
-    "pandas==2.2.2",
-    "scikit-learn==1.5.1",
-    "scipy==1.13.1",
-    "seaborn==0.13.2",
-    # mdtraj 1.9.9 imports pkg_resources at runtime
-    "setuptools==69.5.1",
+    "biopython>=1.79",
+    "igraph>=0.9.8",
+    "leidenalg>=0.8.10,<0.12.0",
+    "matplotlib>=3.8.4",
+    "mdtraj>=1.10.2",
+    "networkx>=2.6.2",
+    "numba>=0.60.0",
+    "numpy>=1.22.0",
+    "pandas>=2.2.2",
+    "scikit-learn>=1.4.2",
+    "scipy>=1.13.0",
+    "seaborn>=0.12.0",
 ]
 
 [project.optional-dependencies]
 testing = ["pytest==8.3.3"]
+# For scripts/compat_matrix.py only. uv supplies the interpreters the version
+# matrix needs and shares one wheel cache across environments; the script falls
+# back to venv and pip without it, limited to the interpreters already present.
+dev = ["pytest==8.3.3", "uv>=0.5", "packaging>=23"]
 
 [project.urls]
 Source = "https://github.com/yasamankarami/compass"

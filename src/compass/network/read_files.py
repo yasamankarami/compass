@@ -88,7 +88,12 @@ class ReadFiles:
         with open(input_file, 'r') as f:
             data = json.load(f)
 
-        G = nx.readwrite.json_graph.node_link_graph(data['graph'])
+        # The edges are under "links" (see save_graph_and_mapping)
+        try:
+            G = nx.readwrite.json_graph.node_link_graph(data['graph'],
+                                                        edges="links")
+        except TypeError:
+            G = nx.readwrite.json_graph.node_link_graph(data['graph'])
         atom_mapping = data['atom_mapping']
         return G, atom_mapping
 
