@@ -51,6 +51,13 @@ class GraphConstructor:
 
         G = nx.Graph()
         num_nodes = len(min_dist_matrix)
+        # Node i is labelled with the i-th representative atom, so a missing
+        # or extra one would shift every label after it without any error
+        if len(atom_mapping) != num_nodes:
+            raise ValueError(
+                f"The matrices have {num_nodes} residues but the topology has "
+                f"{len(atom_mapping)} representative atoms (CA or C5'), so "
+                f"the residue labels would not match the nodes")
 
         for i in range(num_nodes):
             G.add_node(i)

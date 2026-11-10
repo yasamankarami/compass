@@ -611,6 +611,7 @@ def run_point(python, specs, ctx, fresh=False, wheels_only=False,
             COMPASS_TEST_SUMMARY=str(summary_file))
         tests = subprocess.run(
             [str(binary), "-m", "pytest", "tests/", "-q",
+             "-m", "not version_independent",
              f"--basetemp={work_dir / 'pytest-tmp'}"],
             cwd=REPO, env=environment, capture_output=True, text=True)
         result["returncode"] = tests.returncode

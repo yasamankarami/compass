@@ -51,6 +51,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 addopts = "--verbose"
+markers = [
+    "version_independent: checks compass's own logic, not the dependency versions; scripts/compat_matrix.py skips it",
+]
 norecursedirs = ["dist", "build", ".tox"]
 testpaths = ["tests"]
 

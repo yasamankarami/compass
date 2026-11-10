@@ -10,7 +10,14 @@ scripts/compat_matrix.py uses that mode to decide whether a dependency
 combination still reproduces the reference.
 COMPASS_TEST_SUMMARY names a JSON file to write the per-file differences, the
 installed versions and the run duration to.
+
+The tests marked version_independent check compass's own logic on a second
+run in the same environment (the trajectory listed twice, the path finder on),
+so their outcome does not depend on the dependency versions and
+scripts/compat_matrix.py skips them.
 """
+import configparser
+import itertools
 import json
 import os
 import re
@@ -21,6 +28,7 @@ import time
 from importlib import metadata
 from pathlib import Path
 
+import networkx as nx
 import numpy as np
 import pytest
 
@@ -82,25 +90,52 @@ def write_summary():
                                                  sort_keys=True))
 
 
-@pytest.fixture(scope="module")
-def output_dir(tmp_path_factory):
-    """Run the example once in a temporary directory and return its outputs"""
-    run_dir = tmp_path_factory.mktemp("example")
+def run_example(run_dir, replicas=1, find_path=False):
+    """Run the example in run_dir, its trajectory listed `replicas` times
+
+    Returns:
+        (outputs, duration): the outputs directory and the run's duration in
+        seconds
+    """
     # compass writes files next to the topology, so work on copies of the inputs
     for name in ("1kx5_dry.pdb", "params_1kx5.cfg"):
         shutil.copy(EXAMPLE_DIR / name, run_dir / name)
     (run_dir / "1kx5_MD1.dcd").symlink_to(EXAMPLE_DIR / "1kx5_MD1.dcd")
+    config = run_dir / "params_1kx5.cfg"
+    config.write_text(re.sub(
+        r"^(trajectory\s*=\s*)(\S+)",
+        lambda m: m.group(1) + " ".join([m.group(2)] * replicas),
+        config.read_text(), count=1, flags=re.MULTILINE))
+    config.write_text(re.sub(r"^(find_path\s*=\s*)\S+",
+                             lambda m: m.group(1) + str(find_path),
+                             config.read_text(), count=1, flags=re.MULTILINE))
 
     # Use the compass command installed alongside the running interpreter
     compass = Path(sys.executable).parent / "compass"
     env = dict(os.environ, MPLBACKEND="Agg")
     started = time.monotonic()
-    result = subprocess.run([str(compass), "params_1kx5.cfg"], cwd=run_dir,
+    result = subprocess.run([str(compass), config.name], cwd=run_dir,
                             env=env, capture_output=True, text=True)
-    SUMMARY["duration_s"] = round(time.monotonic() - started, 2)
+    duration = round(time.monotonic() - started, 2)
     assert result.returncode == 0, (
         f"compass failed:\n{result.stdout[-3000:]}\n{result.stderr[-3000:]}")
-    return run_dir / "TestRun"
+    return run_dir / "TestRun", duration
+
+
+@pytest.fixture(scope="module")
+def output_dir(tmp_path_factory):
+    """Run the example once in a temporary directory and return its outputs"""
+    outputs, SUMMARY["duration_s"] = run_example(
+        tmp_path_factory.mktemp("example"))
+    return outputs
+
+
+@pytest.fixture(scope="module")
+def replicas_output_dir(tmp_path_factory):
+    """Run the example with its trajectory listed twice and the path finder
+    on, whose outputs the reference does not cover; return its outputs"""
+    return run_example(tmp_path_factory.mktemp("replicas"), replicas=2,
+                       find_path=True)[0]
 
 
 def test_same_output_files(output_dir):
@@ -254,3 +289,76 @@ def test_output_matches_reference(output_dir, name):
         + ("cannot be compared" if difference is None
            else f"{difference:.3g} > {TOLERANCE:.3g}"
                 + (f", {differing} values differ" if differing else "")))
+
+
+# Listing the trajectory twice doubles every frame, which leaves averages,
+# variances and correlations unchanged: only the summation order differs, which
+# can move a saved value by one rounding step
+REPLICAS_TOLERANCE = 1e-4
+
+
+@pytest.mark.version_independent
+@pytest.mark.parametrize("name", COMPARED_FILES)
+def test_replicas_match_single_run(output_dir, replicas_output_dir, name):
+    produced, expected = replicas_output_dir / name, output_dir / name
+    assert produced.is_file(), f"{name} was not produced"
+    if comparable_bytes(produced) == comparable_bytes(expected):
+        return
+    difference, differing, _ = tolerant_difference(produced, expected)
+    assert (difference is not None
+            and difference <= REPLICAS_TOLERANCE * (1 + 1e-9)), (
+        f"{name} differs with the trajectory listed twice: "
+        + ("cannot be compared" if difference is None
+           else f"{difference:.3g}"
+                + (f", {differing} values differ" if differing else "")))
+
+
+@pytest.mark.version_independent
+def test_paths_between_requested_residues(replicas_output_dir):
+    """Each source and target pair gets its own files, holding the two
+    cheapest simple paths between those residues"""
+    config = configparser.ConfigParser(inline_comment_prefixes="#")
+    config.read(replicas_output_dir.parent / "params_1kx5.cfg")
+    sources, targets = (
+        list(dict.fromkeys(residue.strip()
+                           for residue in config["paths"][key].split(",")))
+        for key in ("sources", "targets"))
+    network = replicas_output_dir / "network"
+    data = json.loads((network / "graph_cutoff_5.json").read_text())
+    try:
+        G = nx.node_link_graph(data["graph"], edges="links")
+    except TypeError:  # networkx before 3.4
+        G = nx.node_link_graph(data["graph"])
+    mapping = data["atom_mapping"]
+    node_of = {(str(values[2]), str(values[3]).strip()): int(node)
+               for node, values in mapping.items()}
+
+    def node(label):
+        """Node of a path step written `number, chain` or `number`"""
+        number, chain = (label + ",").split(",")[:2]
+        return node_of[(number.strip(), chain.strip())]
+
+    def cost(path):
+        return sum(G.edges[u, v]["cost"] for u, v in zip(path, path[1:]))
+
+    written = sorted(path.name for path in network.glob("*_alt_paths_*.txt"))
+    assert len(written) == len(sources) * len(targets)
+    for source, target in ((s, t) for s in sources for t in targets):
+        pair = f"{source}_{target}".replace(":", "").replace(" ", "")
+        listing = network / f"graph_cutoff_5_alt_paths_{pair}.txt"
+        assert listing.with_suffix(".pml").is_file()
+        paths = [[node(step) for step in line.split(":", 1)[1].split("->")]
+                 for line in listing.read_text().splitlines()]
+        expected = tuple(node(residue.replace(":", ","))
+                         for residue in (source, target))
+        assert len(paths) == 2
+        for path in paths:
+            assert (path[0], path[-1]) == expected, f"{pair}: wrong ends"
+            assert len(set(path)) == len(path), f"{pair}: residue repeated"
+            assert all(G.has_edge(u, v) for u, v in zip(path, path[1:]))
+        # Equal-cost paths may come in either order, so compare the costs
+        best = itertools.islice(
+            nx.shortest_simple_paths(G, *expected, weight="cost"), 2)
+        assert [cost(path) for path in paths] == pytest.approx(
+            [cost(path) for path in best]), (
+            f"{pair}: not the two cheapest paths, cheapest first")

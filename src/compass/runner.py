@@ -102,7 +102,8 @@ def runner():
     # Create a PDB for the network visualization
     dirname, filename = os.path.split(arg.topo)
     pdb_name = join(dirname, f'{filename.split(".")[0]}_internal.pdb')
-    parsed = next(md.iterload(arg.traj, top=arg.topo, chunk=1))
+    # The structure for the visualizations: any frame will do
+    parsed = md.load_frame(arg.traj.split()[0], 0, top=arg.topo)
     parsed.save_pdb(pdb_name)
     arg.pdb_file_path = pdb_name
 
@@ -131,14 +132,16 @@ def runner():
         communities_seed=seeds["pymol_communities"],
         cliques_seed=seeds["pymol_cliques"])
     if dict_arg["paths"]["find_path"] == 'True':
-        source_residues = dict_arg["paths"]["sources"].split(",")
-        target_residues = dict_arg["paths"]["targets"].split(",")
+        # Every source with every target, each pair once
+        source_residues, target_residues = (
+            list(dict.fromkeys(residue.strip() for residue in
+                               dict_arg["paths"][key].split(",")))
+            for key in ("sources", "targets"))
 
         for source_residue in source_residues:
             for target_residue in target_residues:
                 gn.find_paths(arg.pdb_file_path, arg.network_dir,
-                              dist_cutoffs[0], source_residue.strip(),
-                              target_residue.strip())
+                              dist_cutoffs[0], source_residue, target_residue)
 
     end_resources, end_time = resource_usage(RUSAGE_SELF), timestamp()
     real_time = end_time - start_time

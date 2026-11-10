@@ -34,9 +34,9 @@ class ReadFiles:
                 - atom_mapping (dict): Mapping of atom indices to atom information.
                 - atoms (list): List of atom tuples (residue name, atom name, residue id, chain id).
         """
-        # Load the PDB file using MDTraj
-        trajectory = md.load(file_path)
-        topology = trajectory.topology
+        # Read the way the descriptors do (md.iterload's top=), which also
+        # takes topology formats without coordinates
+        topology = md.load_topology(file_path)
 
         all_atoms = select_representative_atoms(topology)
 

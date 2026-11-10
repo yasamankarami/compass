@@ -27,8 +27,11 @@ def process_graphs(param_space, distance_cutoffs):
         adjacency_file=param_space.adjacency_file,
         distance_cutoffs=distance_cutoffs
     )
-    atom_mapping, _ = graph_constructor.reader.atom_mapping(
-        param_space.pdb_file_path)
+    # Label the nodes from the topology the descriptors read, not from the
+    # PDB written for PyMOL: writing it cuts residue names to three letters,
+    # and some come back as another residue (NMET as the NME cap, whose CA is
+    # renamed), which shifts every label after them
+    atom_mapping, _ = graph_constructor.reader.atom_mapping(param_space.topo)
 
     # Iterate over each distance cutoff to build and process the graph
     for distance_cutoff in graph_constructor.distance_cutoffs:
@@ -124,13 +127,14 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
             visualizer = PyMOLVisualizer(pdb_file=pdb_file,
                                          atom_mapping=atom_mapping,
                                          graph=graph)
-            prefix = filename.replace('.json', '')
-            alt_paths_file = os.path.join(results_dir,
-                                          f"{prefix}_alt_paths.txt")
+            # One pair of files per source and target, e.g. _alt_paths_29A_427A
+            pair = "_".join(residue.replace(":", "").replace(" ", "")
+                            for residue in (source_res, target_res))
+            prefix = filename.replace('.json', '') + f"_alt_paths_{pair}"
+            alt_paths_file = os.path.join(results_dir, f"{prefix}.txt")
             network_parameters.find_alternative_paths(source_res, target_res,
                                                       alt_paths_file)
-            output_pml_file = os.path.join(results_dir,
-                                           f"{prefix}_alt_paths.pml")
+            output_pml_file = os.path.join(results_dir, f"{prefix}.pml")
             if os.path.exists(alt_paths_file):
                 visualizer.write_pml_script_for_alternative_paths(
                     alt_paths_file, output_pml_file)

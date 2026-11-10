@@ -1,4 +1,4 @@
-import heapq
+import itertools
 import time
 
 import networkx as nx
@@ -235,95 +235,43 @@ class NetworkParameters:
             f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
         print(f" ⚠️  {TOP_PATHS_NOTE}")
 
+    def _node_of(self, residue):
+        """Graph node of a residue written as `number:chain` or `number:`"""
+        number, chain = residue.split(":")
+        nodes = [int(node) for node, values in self.atom_mapping.items()
+                 if values[-2] == int(number)
+                 and str(values[-1]).strip() == chain.strip()]
+        if len(nodes) != 1:
+            raise ValueError(
+                f"Residue {residue}: {len(nodes)} residues in the topology "
+                f"have this number and chain, expected one")
+        return nodes[0]
+
     def find_alternative_paths(self, source_residue, target_residue,
                                alt_paths_file, k=2):
         """
-        Finds the top k alternative paths using Yen's algorithm.
+        Finds the k lowest-cost paths using Yen's algorithm.
 
         Args:
-            source_residue (str): The residue identifier for the source node.
-            target_residue (str): The residue identifier for the target node.
+            source_residue (str): The source residue, as `number:chain`.
+            target_residue (str): The target residue, as `number:chain`.
             alt_paths_file (str): File to store alternative paths.
-            k (int): Number of alternative paths to find.
+            k (int): Number of paths to find, the shortest one included.
 
         Returns:
-            list: A list of alternative paths.
+            list: The paths, cheapest first.
         """
-        source_res_num, source_chain_id = source_residue.split(":")
-        target_res_num, target_chain_id = target_residue.split(":")
+        node1 = self._node_of(source_residue)
+        node2 = self._node_of(target_residue)
 
-        node1 = None
-        node2 = None
-        for key, values in self.atom_mapping.items():
-            # print (key, values)
-            if values[-2] == int(source_res_num) and values[
-                -1] == source_chain_id:
-                node1 = key
-            if values[-2] == int(target_res_num) and values[
-                -1] == target_chain_id:
-                node2 = key
-            if node1 is not None and node2 is not None:
-                break
-        node1, node2 = int(source_res_num), int(target_res_num)
-
-        def find_yen_k_paths():
-            """Implementation of Yen's k shortest paths algorithm."""
-            A = []  # List of found paths
-            B = []  # Candidate paths heap
-
-            # Find the initial shortest path
-            try:
-                path = nx.shortest_path(self.G, node1, node2, weight='cost')
-                A.append(path)
-            except nx.NetworkXNoPath:
-                return []
-
-            # Find k-1 more paths
-            for _ in range(1, k):
-                prev_path = A[-1]
-
-                # Examine each node in the previous path
-                for i in range(len(prev_path) - 1):
-                    spur_node = prev_path[i]
-                    root_path = prev_path[:i + 1]
-
-                    # Store removed edges to restore later
-                    removed_edges = []
-
-                    # Remove edges that were part of previous paths
-                    for path in A:
-                        if len(path) > i and path[:i + 1] == root_path:
-                            u, v = path[i], path[i + 1]
-                            if self.G.has_edge(u, v):
-                                removed_edges.append(
-                                    (u, v, self.G[u][v].copy()))
-                                self.G.remove_edge(u, v)
-
-                    try:
-                        # Find new path from spur node to target
-                        spur_path = nx.shortest_path(self.G, spur_node, node2,
-                                                     weight='cost')
-                        total_path = root_path[:-1] + spur_path
-                        if total_path not in B:
-                            heapq.heappush(B, total_path)
-                    except nx.NetworkXNoPath:
-                        pass
-
-                    # Restore removed edges
-                    for u, v, data in removed_edges:
-                        self.G.add_edge(u, v, **data)
-
-                if not B:
-                    break
-
-                # Add the best candidate to solution
-                new_path = heapq.heappop(B)
-                A.append(new_path)
-
-            return A
-
-        # Find paths using Yen's algorithm
-        paths = find_yen_k_paths()
+        # Yen's algorithm as networkx implements it: simple paths in order of
+        # increasing total cost
+        try:
+            paths = list(itertools.islice(
+                nx.shortest_simple_paths(self.G, node1, node2, weight='cost'),
+                k))
+        except nx.NetworkXNoPath:
+            paths = []
 
         # Write paths to the specified file
         with open(alt_paths_file, 'w') as f:
@@ -360,7 +308,7 @@ class NetworkParameters:
                     [f"{res_num}{f', {chain_id}' if chain_id else ''}" for
                      res_num, chain_id in alt_path]) + "\n")
 
-        return paths[:k + 1]  # Return the shortest path and top k alternatives
+        return paths
 
     def calculate_centralities(self):
         """
