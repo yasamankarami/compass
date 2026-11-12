@@ -1,4 +1,4 @@
-load 1kx5_dry_internal.pdb
+/import os; cmd.load(os.path.join(os.path.dirname(getattr(cmd._pymol, '__script__', '')), '1kx5_dry_internal.pdb'), '1kx5_dry_internal')
 show cartoon
 set cartoon_color, grey90
 set_color clique_1, [0.8834818815059923, 0.2637908595366263, 0.594785289215791]

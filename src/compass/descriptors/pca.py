@@ -49,16 +49,17 @@ def perform_pca(data, seed=None):
 
 
 @njit(parallel=True)
-def calc_chunk_distances(chunk_i, chunk_j, threshold):
+def calc_chunk_distances(chunk_i, chunk_j):
     """
-    Calculate the distances between two chunks of data where:
-    - Distant points get larger values
-    - Points below threshold get 0
+    Calculate the distances between two chunks of data.
+
+    Every distance is kept as it is. Distances up to 0.3 used to be set to 0,
+    which gave those residue pairs a coupling of exactly 1 and a path cost of
+    nothing; shortest paths and betweenness then went through them first.
 
     Args:
         chunk_i: data of the first chunk
         chunk_j: data of the second chunk
-        threshold: minimum threshold for distance to be considered
 
     Returns:
         distances: matrix of distances between chunks where larger values
@@ -68,22 +69,17 @@ def calc_chunk_distances(chunk_i, chunk_j, threshold):
     distances = np.zeros((m, n))
     for x in prange(m):
         for y in prange(n):
-            dist = np.linalg.norm(chunk_i[x] - chunk_j[y])
-            # Only store distances above threshold
-            # This ensures distant points get larger values
-            if dist > threshold:
-                distances[x, y] = dist
+            distances[x, y] = np.linalg.norm(chunk_i[x] - chunk_j[y])
     return distances
 
 
-def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
+def calc_adjacency_matrix(pca_result, chunk_size=100):
     """
     Compute the adjacency matrix from the PCA results.
     Larger values indicate greater distances between points.
 
     Args:
         pca_result: PCA result
-        threshold: minimum threshold for considering points as connected
         chunk_size: chunk size for parallel processing
 
     Returns:
@@ -100,7 +96,7 @@ def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
             chunk_i = pca_result[i:end_i]
             chunk_j = pca_result[j:end_j]
 
-            distances = calc_chunk_distances(chunk_i, chunk_j, threshold)
+            distances = calc_chunk_distances(chunk_i, chunk_j)
 
             # Fill the symmetric matrix
             for x in range(distances.shape[0]):

@@ -346,7 +346,9 @@ def test_paths_between_requested_residues(replicas_output_dir):
     for source, target in ((s, t) for s in sources for t in targets):
         pair = f"{source}_{target}".replace(":", "").replace(" ", "")
         listing = network / f"graph_cutoff_5_alt_paths_{pair}.txt"
-        assert listing.with_suffix(".pml").is_file()
+        script = listing.with_suffix(".pml").read_text()
+        assert all(f"group path_{i}, " in script for i in (1, 2)), (
+            f"{pair}: not one PyMOL group per path")
         paths = [[node(step) for step in line.split(":", 1)[1].split("->")]
                  for line in listing.read_text().splitlines()]
         expected = tuple(node(residue.replace(":", ","))
