@@ -92,24 +92,23 @@ def process_graph_files(results_dir, dist_cutoff_graph):
                                                  f"{prefix}_edge_betweenness.txt")
             top_nodes_file = os.path.join(results_dir,
                                           f"{prefix}_top_5_percent_nodes.txt")
-            top_edges_file = os.path.join(results_dir,
-                                          f"{prefix}_top_10_percent_edges.txt")
+            top_shortest_paths_file = os.path.join(results_dir,
+                                                   f"{prefix}_top_10_shortest_paths.txt")
             lengths_file = os.path.join(results_dir,
                                         f"{prefix}_shortest_path_lengths.txt")
 
             shortest_paths = network_parameters.compute_shortest_paths(
-                shortest_paths_file)
+                shortest_paths_file,  # File for all shortest paths
+                top_shortest_paths_file)
             centralities = network_parameters.calculate_centralities()
             network_parameters.save_centrality_measures(centralities,
                                                         centralities_file)
             edge_betweenness = network_parameters.calculate_edge_betweenness()
             network_parameters.save_edge_betweenness(edge_betweenness,
                                                      edge_betweenness_file)
-            # Top pathways: the busiest edges; hotspots: the busiest nodes
-            network_parameters.save_top_edges(edge_betweenness,
-                                              top_edges_file)
-            network_parameters.identify_top_5_percent_nodes(centralities,
-                                                            top_nodes_file)
+            # Identify top 10% nodes and save them
+            network_parameters.identify_top_10_percent_nodes(centralities,
+                                                             top_nodes_file)
 
 
 def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
@@ -229,8 +228,8 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                                   f"{prefix}_communities.pml")
             output_top_paths = os.path.join(results_dir,
                                             f"{prefix}_top_paths.pml")
-            top_edges_file = os.path.join(results_dir,
-                                          f"{prefix}_top_10_percent_edges.txt")
+            top_15_file = os.path.join(results_dir,
+                                       f"{prefix}_top_10_shortest_paths.txt")
             pdb_output_path = os.path.join(results_dir,os.path.basename(pdb_file))
             shutil.copy(pdb_file, pdb_output_path)
 
@@ -264,9 +263,9 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                                               os.path.join(
                                                                   results_dir,
                                                                   f"{prefix}_paths.pml"))
-            if os.path.exists(top_edges_file):
-                visualizer.write_pml_script_for_top_edges(top_edges_file,
-                                                          output_top_paths)
+            visualizer.write_pml_script_for_top_shortest_paths(top_15_file,
+                                                               edge_betweenness_file,
+                                                               output_top_paths)
 
     for filename in os.listdir(results_dir):
         if filename.endswith('.json') and filename.startswith(

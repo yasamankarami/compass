@@ -3,10 +3,13 @@ import time
 
 import networkx as nx
 
-# Percentage of the edges reported as the top pathways, and of the residues
-# reported as allosteric hotspots, as in the paper
-TOP_EDGES_PERCENT = 10
-HOTSPOTS_PERCENT = 5
+# The top-path ranking follows the paper (strongest paths first), but the
+# selection criterion is pending a method decision: with the current adjacency,
+# the strongest paths are often single edges between neighbouring residues
+TOP_PATHS_NOTE = ("NOTE: paths are ranked strongest first (lowest cost "
+                  "-log(coupling)); the ranking criterion is pending a method "
+                  "decision, and with the current adjacency the strongest "
+                  "paths are often single edges between neighbouring residues")
 
 
 class NetworkParameters:
@@ -36,20 +39,38 @@ class NetworkParameters:
         self.G = G
         self.atom_mapping = atom_mapping if atom_mapping else {}
 
-    def compute_shortest_paths(self, all_paths_file):
+    def compute_shortest_paths(self, all_paths_file, top_file):
         """
-        Compute the shortest path between every pair of nodes and save them.
+        Compute shortest paths between nodes until reaching 20% of total residues.
+
+        The method uses an optimized sequential approach that:
+        1. Computes shortest paths between all node pairs
+        2. Sorts paths by length
+        3. Collects paths until reaching the residue threshold
+        4. Saves results to specified files
 
         Args:
             all_paths_file (str): Path to save all computed shortest paths
+            top_file (str): Path to save detailed top paths with residue mapping
 
         Returns:
             dict: Dictionary of path lengths between node pairs
         """
+        # print("Starting shortest path computations...")
         nodes = sorted(
             list(self.G.nodes()))  # Sort nodes for consistent results
+
+        # Compute all shortest paths
         shortest_paths, path_lengths = self._compute_all_shortest_paths(nodes)
-        self._save_paths(all_paths_file, shortest_paths)
+
+        # Process paths and apply residue threshold
+        collected_paths = self._collect_paths_until_threshold(
+            nodes, shortest_paths, path_lengths
+        )
+        # Save results to files
+        self._save_paths(all_paths_file, top_file, collected_paths,
+                         shortest_paths)
+
         return path_lengths
 
     def _compute_all_shortest_paths(self, nodes):
@@ -87,12 +108,55 @@ class NetworkParameters:
             f" 📐  Shortest paths computation completed in {end_time - start_time:.2f} seconds")
         return shortest_paths, path_lengths
 
-    def _save_paths(self, all_paths_file, shortest_paths):
+    def _collect_paths_until_threshold(self, nodes, shortest_paths,
+                                       path_lengths):
         """
-        Save every shortest path, by node and by residue.
+        Collect paths until reaching the residue threshold (20% of total residues).
 
         Args:
-            all_paths_file (str): File to save the paths to
+            nodes (list): List of all nodes
+            shortest_paths (dict): Dictionary of shortest paths
+            path_lengths (dict): Dictionary of path lengths
+
+        Returns:
+            list: Collected paths that meet the threshold criterion
+        """
+        total_residues = len(nodes)
+        residue_threshold = 0.2 * total_residues
+
+        # Create and sort path list by cost (ascending: strongest paths first)
+        path_list = [
+            (source, target, length)
+            for (source, target), length in path_lengths.items()
+        ]
+        path_list.sort(key=lambda x: x[2])
+
+        # Collect paths until reaching threshold
+        collected_paths = []
+        unique_residues = set()
+
+        for source, target, length in path_list:
+            path = shortest_paths.get((source, target))
+            if path is None:
+                continue
+
+            collected_paths.append((source, target, length))
+            unique_residues.update(path)
+
+            if len(unique_residues) >= residue_threshold:
+                break
+
+        return collected_paths
+
+    def _save_paths(self, all_paths_file, top_file, collected_paths,
+                    shortest_paths):
+        """
+        Save computed paths to output files.
+
+        Args:
+            all_paths_file (str): File to save all collected paths
+            top_file (str): File to save detailed top paths with residue mapping
+            collected_paths (list): List of collected path information
             shortest_paths (dict): Dictionary of shortest paths
         """
         # Write all collected paths
@@ -116,6 +180,60 @@ class NetworkParameters:
 
                 # Join and write the formatted path
                 file.write(" -> ".join(formatted_path) + "\n\n")
+
+        # Write detailed top paths with residue mapping
+        self.write_top_50_shortest_paths_with_mapping(collected_paths,
+                                                      shortest_paths, top_file)
+
+    def write_top_50_shortest_paths_with_mapping(self, top_paths,
+                                                 shortest_paths, top_file):
+        """
+        Write detailed path information including residue mapping.
+
+        Args:
+            top_paths (list): List of (source, target, length) tuples
+            shortest_paths (dict): Dictionary of shortest paths
+            top_file (str): Output file path
+        """
+        with open(top_file, 'w') as file:
+            file.write("Top 50 Shortest Paths:\n")
+            file.write(f"{TOP_PATHS_NOTE}\n")
+            unique_top_paths = set()
+
+            for source, target, length in top_paths:
+                # Normalize path order to avoid duplicates
+                if source > target:
+                    source, target = target, source
+
+                if (source, target) not in unique_top_paths:
+                    try:
+                        path = shortest_paths.get((source, target))
+                        if not path:
+                            continue
+
+                        # Write path with node indices
+                        path_str = " -> ".join(map(str, path))
+                        file.write(
+                            f"{source} -> {target}: Length = {length:.2f}, Path = [{path_str}]\n")
+                        # Write path with residue mapping
+                        mapped_path = []
+                        for node in path:
+                            atom_info = self.atom_mapping.get(str(node), (
+                            'Unknown', 'Unknown', -1, 'Unknown'))
+                            mapped_path.append(
+                                f"Residue {atom_info[2]} {atom_info[1]} {atom_info[3]}")
+
+                        mapped_path_str = " -> ".join(mapped_path)
+                        file.write(f"Path_mapped = [{mapped_path_str}]\n\n")
+                        unique_top_paths.add((source, target))
+
+                    except Exception as e:
+                        print(
+                            f"Error processing path {source} -> {target}: {str(e)}")
+
+        print(
+            f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
+        print(f" ⚠️  {TOP_PATHS_NOTE}")
 
     def _node_of(self, residue):
         """Graph node of a residue written as `number:chain` or `number:`"""
@@ -238,15 +356,6 @@ class NetworkParameters:
         end_time = time.time()
         return edge_betweenness
 
-    def _edge_label(self, edge):
-        """An edge as `(res_num,chain)-(res_num,chain)`"""
-        labels = []
-        for node in edge:
-            _, _, res_num, chain_id = self.atom_mapping.get(
-                str(node), ("Unknown", "Unknown", "Unknown", "Unknown"))
-            labels.append(f"({res_num},{chain_id})")
-        return "-".join(labels)
-
     def save_edge_betweenness(self, edge_betweenness, output_file):
         """
         Saves edge betweenness centrality measures to a file.
@@ -255,60 +364,51 @@ class NetworkParameters:
             edge_betweenness (dict): A dictionary mapping edges to their betweenness centrality value.
             output_file (str): Path to the file where edge betweenness centralities will be saved.
         """
+        start_time = time.time()
         with open(output_file, 'w') as f:
             f.write("Edge\tBetweenness\n")
             for edge, centrality in edge_betweenness.items():
                 if self.G.has_edge(
                         *edge):  # Ensure that only edges in the graph are saved
-                    f.write(f"{self._edge_label(edge)}\t{centrality:.4f}\n")
+                    res_name0, atom_name0, res_num0, chain_id0 = self.atom_mapping.get(
+                        str(edge[0]),
+                        ("Unknown", "Unknown", "Unknown", "Unknown"))
+                    res_name1, atom_name1, res_num1, chain_id1 = self.atom_mapping.get(
+                        str(edge[1]),
+                        ("Unknown", "Unknown", "Unknown", "Unknown"))
+                    edge_str = f"({res_num0},{chain_id0})-({res_num1},{chain_id1})"
+                    f.write(f"{edge_str}\t{centrality:.4f}\n")
+        end_time = time.time()
 
-    def save_top_edges(self, edge_betweenness, output_file):
+    def identify_top_10_percent_nodes(self, centralities, output_file):
         """
-        Saves the top pathways: the TOP_EDGES_PERCENT% of edges with the
-        highest edge betweenness, i.e. the share of all shortest paths
-        (cost -log(coupling)) that cross each edge, busiest first.
-
-        Args:
-            edge_betweenness (dict): A dictionary mapping edges to their betweenness centrality value.
-            output_file (str): Path to the file where the top edges will be saved.
-        """
-        edges = [(edge, value) for edge, value in edge_betweenness.items()
-                 if self.G.has_edge(*edge)]
-        top_n = max(1, len(edges) * TOP_EDGES_PERCENT // 100)
-        # Busiest first; ties in node order, so the selection is reproducible
-        edges.sort(key=lambda item: (-item[1], sorted(item[0])))
-        with open(output_file, 'w') as f:
-            # Same layout as the edge betweenness file, so it reads the same way
-            f.write("Edge\tBetweenness\n")
-            for edge, value in edges[:top_n]:
-                f.write(f"{self._edge_label(edge)}\t{value:.4f}\n")
-        print(f" 📥  Top {TOP_EDGES_PERCENT}% edges by edge betweenness "
-              f"({top_n} of {len(edges)}) saved to {output_file}")
-
-    def identify_top_5_percent_nodes(self, centralities, output_file):
-        """
-        Identifies the allosteric hotspots: the HOTSPOTS_PERCENT% of nodes
-        with the highest betweenness centrality (the share of all shortest
-        paths that pass through each node), busiest first.
+        Identifies the top 5% nodes based on centrality measures and saves them as allosteric hotspots.
 
         Args:
             centralities (tuple): A tuple containing dictionaries for betweenness, closeness, and degree centralities.
             output_file (str): Path to the file where top nodes will be saved.
         """
-        betweenness = centralities[0]
-        top_n = max(1, len(betweenness) * HOTSPOTS_PERCENT // 100)
-        # Busiest first; ties in node order, so the selection is reproducible
-        top_nodes = sorted(betweenness, key=lambda node: (-betweenness[node],
-                                                          node))[:top_n]
+        betweenness, closeness, degree = centralities
+        num_nodes = len(betweenness)
+        top_n = max(1, num_nodes // 20)
+        # Sorting nodes based on centrality measures
+        sorted_betweenness = sorted(betweenness.items(), key=lambda x: x[1],
+                                    reverse=True)[:top_n]
+        sorted_closeness = sorted(closeness.items(), key=lambda x: x[1],
+                                  reverse=True)[:top_n]
+        sorted_degree = sorted(degree.items(), key=lambda x: x[1],
+                               reverse=True)[:top_n]
+        # Merging all top nodes
+        top_nodes = set([node for node, _ in sorted_betweenness] +
+                        [node for node, _ in sorted_closeness] +
+                        [node for node, _ in sorted_degree])
 
         with open(output_file, 'w') as f:
-            f.write(f"Top {HOTSPOTS_PERCENT}% Nodes by betweenness "
-                    f"(Allosteric Hotspots):\n")
+            f.write("Top 5% Nodes (Allosteric Hotspots):\n")
             for node in top_nodes:
                 res_name0, atom_name0, res_num0, chain_id0 = self.atom_mapping.get(
                     str(node), ("Unknown", "Unknown", "Unknown", "Unknown"))
                 f.write(f"Node ({res_num0}, {chain_id0})\n")
 
         print(
-            f" 📥  Top {HOTSPOTS_PERCENT}% nodes by betweenness ({top_n}) "
-            f"saved as allosteric hotspots to {output_file} ")
+            f" 📥  Top 5% nodes identified and saved as allosteric hotspots to {output_file} ")

@@ -446,62 +446,97 @@ class PyMOLVisualizer:
         if parent:
             f.write(f"group {parent}, action=close\n")
 
-    def write_pml_script_for_top_edges(self, top_edges_file,
-                                       output_pml_file):
+    def write_pml_script_for_top_shortest_paths(self, top_50_file,
+                                                edge_betweenness_file,
+                                                output_pml_file):
         """
-        Generates a PyMOL script showing the top pathways, the edges with the
-        highest edge betweenness, as one closed group, top_edges: each edge
-        a dash whose thickness follows its edge betweenness, and the residues
-        they join as spheres in one object.
+        Generates a PyMOL script showing the top shortest paths as one closed
+        group, top_paths: each step of the paths a line whose thickness
+        follows its edge betweenness, and the residues on the paths as spheres
+        in one object.
 
         Args:
-            top_edges_file (str): The edges and their betweenness, as written
-                by NetworkParameters.save_top_edges.
+            top_50_file (str): The top shortest paths, as written by
+                NetworkParameters.write_top_50_shortest_paths_with_mapping.
+            edge_betweenness_file (str): The edges and their betweenness, as
+                written by NetworkParameters.save_edge_betweenness.
             output_pml_file (str): Path to the output PyMOL script file.
         """
         try:
-            edges_df = ReadFiles.read_edge_betweenness_from_file(
-                top_edges_file)
+            betweenness_df = ReadFiles.read_edge_betweenness_from_file(
+                edge_betweenness_file)
+            max_betweenness = betweenness_df['Betweenness'].max()
         except Exception as e:
-            print(f"Error reading top edges file: {e}")
+            print(f"Error reading edge betweenness file: {e}")
             return
-        max_betweenness = edges_df['Betweenness'].max() if len(edges_df) else 0
+        # Betweenness of each edge, by residue number and chain, either way
+        # round; matching on numbers alone mixes up chains that repeat them
+        betweenness = {}
+        for row in betweenness_df.itertuples():
+            node1 = (row.Res1, str(row.Chain1).strip())
+            node2 = (row.Res2, str(row.Chain2).strip())
+            betweenness[(node1, node2)] = row.Betweenness
+            betweenness[(node2, node1)] = row.Betweenness
+
+        # Parse paths from the input file
+        paths = []
+        try:
+            with open(top_50_file, 'r') as f:
+                for line in f:
+                    match = re.search(r'Path = \[(.*?)\]', line)
+                    if match:
+                        paths.append([int(node) for node in
+                                      match.group(1).split('->')])
+        except Exception as e:
+            print(f"Error reading top shortest paths file: {e}")
+            return
+
+        # Every step once, in the order the paths go through them
+        edges, residues = {}, {}
+        for path in paths:
+            for node1, node2 in zip(path, path[1:]):
+                try:
+                    ends = tuple((int(self.atom_mapping[str(node)][2]),
+                                  str(self.atom_mapping[str(node)][3]).strip())
+                                 for node in (node1, node2))
+                except KeyError as e:
+                    print(f"Warning: Node {e} not found in atom mappings.")
+                    continue
+                if ends not in betweenness:
+                    print(f"Warning: No betweenness data for edge "
+                          f"({node1}, {node2}).")
+                    continue
+                edges.setdefault(tuple(sorted(ends)), betweenness[ends])
+                residues.update(dict.fromkeys(ends))
 
         try:
             with open(output_pml_file, 'w') as f:
                 structure = self._structure_name()
                 f.write(self._load_command())
-                residues = {}
-                for row in edges_df.itertuples():
-                    edge = ((row.Res1, row.Chain1), (row.Res2, row.Chain2))
-                    residues.update(dict.fromkeys(edge))
+                for (end1, end2), value in edges.items():
                     # One object per edge: PyMOL sets one dash width per object
-                    name = "edge_" + "_".join(residue_label(*node)
-                                              for node in edge)
-                    thickness = 1 + 10 * row.Betweenness / (max_betweenness
-                                                             or 1)
+                    name = f"edge_{residue_label(*end1)}_{residue_label(*end2)}"
+                    thickness = 1 + 10 * value / (max_betweenness or 1)
                     f.write(f"distance {name}, "
-                            f"{structure} and {residue_selection(*edge[0])}, "
-                            f"{structure} and {residue_selection(*edge[1])}\n")
+                            f"{structure} and {residue_selection(*end1)}, "
+                            f"{structure} and {residue_selection(*end2)}\n")
                     f.write(f"set dash_width, {thickness:.2f}, {name}\n")
-                    f.write(f"group top_edges, {name}\n")
+                    f.write(f"group top_paths, {name}\n")
                 if residues:
                     # Selected a few residues at a time to keep lines short
                     nodes = list(residues)
                     for i in range(0, len(nodes), 50):
                         chunk = " or ".join(residue_selection(*node)
                                             for node in nodes[i:i + 50])
-                        previous = "top_edges_sel or " if i else ""
-                        f.write(f"select top_edges_sel, "
-                                f"{previous}({chunk})\n")
-                    f.write(f"create top_edges_residues, "
-                            f"{structure} and top_edges_sel\n")
-                    f.write("delete top_edges_sel\n")
-                    f.write("hide everything, top_edges_residues\n")
-                    f.write("show spheres, top_edges_residues\n")
-                    f.write("color orange, top_edges_residues\n")
-                    f.write("group top_edges, top_edges_residues\n")
-                f.write("group top_edges, action=close\n")
+                        previous = "top_paths_sel or " if i else ""
+                        f.write(f"select top_paths_sel, {previous}({chunk})\n")
+                    f.write(f"create top_paths_residues, "
+                            f"{structure} and top_paths_sel\n")
+                    f.write("delete top_paths_sel\n")
+                    f.write("hide everything, top_paths_residues\n")
+                    f.write("show spheres, top_paths_residues\n")
+                    f.write("group top_paths, top_paths_residues\n")
+                f.write("group top_paths, action=close\n")
 
                 # Finalize script
                 f.write("hide labels\n")
@@ -511,7 +546,7 @@ class PyMOLVisualizer:
                 f.write("set sphere_transparency, 0.3\n")
                 f.write("set sphere_scale, 0.5\n")
 
-            print(f"🧊 PyMOL script for the top edges saved to {output_pml_file}")
+            print(f"🧊 PyMOL script for top shortest paths saved to {output_pml_file}")
         except Exception as e:
             print(f"Error writing PyMOL script to file: {e}")
 

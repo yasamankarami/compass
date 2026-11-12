@@ -1,0 +1,479 @@
+Top 50 Shortest Paths:
+NOTE: paths are ranked strongest first (lowest cost -log(coupling)); the ranking criterion is pending a method decision, and with the current adjacency the strongest paths are often single edges between neighbouring residues
+583 -> 584: Length = 0.00, Path = [583 -> 584]
+Path_mapped = [Residue 584 CA   -> Residue 585 CA  ]
+
+785 -> 786: Length = 0.00, Path = [785 -> 786]
+Path_mapped = [Residue 786 CA   -> Residue 787 CA  ]
+
+384 -> 385: Length = 0.00, Path = [384 -> 385]
+Path_mapped = [Residue 385 CA   -> Residue 386 CA  ]
+
+352 -> 353: Length = 0.00, Path = [352 -> 353]
+Path_mapped = [Residue 353 CA   -> Residue 354 CA  ]
+
+1000 -> 1001: Length = 0.00, Path = [1000 -> 1001]
+Path_mapped = [Residue 1001 CA   -> Residue 1002 CA  ]
+
+508 -> 510: Length = 0.00, Path = [508 -> 510]
+Path_mapped = [Residue 509 CA   -> Residue 511 CA  ]
+
+580 -> 765: Length = 0.00, Path = [580 -> 765]
+Path_mapped = [Residue 581 CA   -> Residue 766 CA  ]
+
+1080 -> 1081: Length = 0.00, Path = [1080 -> 1081]
+Path_mapped = [Residue 1081 CA   -> Residue 1082 CA  ]
+
+1148 -> 1158: Length = 0.00, Path = [1148 -> 1158]
+Path_mapped = [Residue 1149 CA   -> Residue 1159 CA  ]
+
+949 -> 953: Length = 0.00, Path = [949 -> 953]
+Path_mapped = [Residue 950 CA   -> Residue 954 CA  ]
+
+766 -> 767: Length = 0.00, Path = [766 -> 767]
+Path_mapped = [Residue 767 CA   -> Residue 768 CA  ]
+
+984 -> 987: Length = 0.00, Path = [984 -> 987]
+Path_mapped = [Residue 985 CA   -> Residue 988 CA  ]
+
+1070 -> 1072: Length = 0.00, Path = [1070 -> 1072]
+Path_mapped = [Residue 1071 CA   -> Residue 1073 CA  ]
+
+552 -> 553: Length = 0.00, Path = [552 -> 553]
+Path_mapped = [Residue 553 CA   -> Residue 554 CA  ]
+
+736 -> 737: Length = 0.00, Path = [736 -> 737]
+Path_mapped = [Residue 737 CA   -> Residue 738 CA  ]
+
+771 -> 772: Length = 0.00, Path = [771 -> 772]
+Path_mapped = [Residue 772 CA   -> Residue 773 CA  ]
+
+674 -> 675: Length = 0.00, Path = [674 -> 675]
+Path_mapped = [Residue 675 CA   -> Residue 676 CA  ]
+
+649 -> 650: Length = 0.00, Path = [649 -> 650]
+Path_mapped = [Residue 650 CA   -> Residue 651 CA  ]
+
+1156 -> 1158: Length = 0.00, Path = [1156 -> 1158]
+Path_mapped = [Residue 1157 CA   -> Residue 1159 CA  ]
+
+1056 -> 1057: Length = 0.00, Path = [1056 -> 1057]
+Path_mapped = [Residue 1057 CA   -> Residue 1058 CA  ]
+
+590 -> 699: Length = 0.00, Path = [590 -> 699]
+Path_mapped = [Residue 591 CA   -> Residue 700 CA  ]
+
+699 -> 701: Length = 0.01, Path = [699 -> 701]
+Path_mapped = [Residue 700 CA   -> Residue 702 CA  ]
+
+840 -> 870: Length = 0.01, Path = [840 -> 870]
+Path_mapped = [Residue 841 CA   -> Residue 871 CA  ]
+
+506 -> 507: Length = 0.01, Path = [506 -> 507]
+Path_mapped = [Residue 507 CA   -> Residue 508 CA  ]
+
+695 -> 697: Length = 0.01, Path = [695 -> 697]
+Path_mapped = [Residue 696 CA   -> Residue 698 CA  ]
+
+832 -> 834: Length = 0.01, Path = [832 -> 834]
+Path_mapped = [Residue 833 CA   -> Residue 835 CA  ]
+
+607 -> 708: Length = 0.01, Path = [607 -> 708]
+Path_mapped = [Residue 608 CA   -> Residue 709 CA  ]
+
+47 -> 246: Length = 0.01, Path = [47 -> 246]
+Path_mapped = [Residue 48 C5'   -> Residue 247 C5'  ]
+
+848 -> 849: Length = 0.01, Path = [848 -> 849]
+Path_mapped = [Residue 849 CA   -> Residue 850 CA  ]
+
+958 -> 960: Length = 0.01, Path = [958 -> 960]
+Path_mapped = [Residue 959 CA   -> Residue 961 CA  ]
+
+1073 -> 1077: Length = 0.01, Path = [1073 -> 1077]
+Path_mapped = [Residue 1074 CA   -> Residue 1078 CA  ]
+
+1083 -> 1085: Length = 0.01, Path = [1083 -> 1085]
+Path_mapped = [Residue 1084 CA   -> Residue 1086 CA  ]
+
+864 -> 996: Length = 0.01, Path = [864 -> 996]
+Path_mapped = [Residue 865 CA   -> Residue 997 CA  ]
+
+888 -> 958: Length = 0.01, Path = [888 -> 958]
+Path_mapped = [Residue 889 CA   -> Residue 959 CA  ]
+
+1112 -> 1113: Length = 0.01, Path = [1112 -> 1113]
+Path_mapped = [Residue 1113 CA   -> Residue 1114 CA  ]
+
+1233 -> 1234: Length = 0.01, Path = [1233 -> 1234]
+Path_mapped = [Residue 1234 CA   -> Residue 1235 CA  ]
+
+897 -> 959: Length = 0.01, Path = [897 -> 959]
+Path_mapped = [Residue 898 CA   -> Residue 960 CA  ]
+
+354 -> 355: Length = 0.01, Path = [354 -> 355]
+Path_mapped = [Residue 355 CA   -> Residue 356 CA  ]
+
+921 -> 922: Length = 0.01, Path = [921 -> 922]
+Path_mapped = [Residue 922 CA   -> Residue 923 CA  ]
+
+1035 -> 1036: Length = 0.01, Path = [1035 -> 1036]
+Path_mapped = [Residue 1036 CA   -> Residue 1037 CA  ]
+
+1196 -> 1200: Length = 0.01, Path = [1196 -> 1200]
+Path_mapped = [Residue 1197 CA   -> Residue 1201 CA  ]
+
+104 -> 190: Length = 0.01, Path = [104 -> 190]
+Path_mapped = [Residue 105 C5'   -> Residue 191 C5'  ]
+
+612 -> 615: Length = 0.01, Path = [612 -> 615]
+Path_mapped = [Residue 613 CA   -> Residue 616 CA  ]
+
+18 -> 274: Length = 0.01, Path = [18 -> 274]
+Path_mapped = [Residue 19 C5'   -> Residue 275 C5'  ]
+
+887 -> 900: Length = 0.01, Path = [887 -> 900]
+Path_mapped = [Residue 888 CA   -> Residue 901 CA  ]
+
+815 -> 816: Length = 0.01, Path = [815 -> 816]
+Path_mapped = [Residue 816 CA   -> Residue 817 CA  ]
+
+1094 -> 1196: Length = 0.01, Path = [1094 -> 1196]
+Path_mapped = [Residue 1095 CA   -> Residue 1197 CA  ]
+
+677 -> 678: Length = 0.01, Path = [677 -> 678]
+Path_mapped = [Residue 678 CA   -> Residue 679 CA  ]
+
+833 -> 834: Length = 0.01, Path = [833 -> 834]
+Path_mapped = [Residue 834 CA   -> Residue 835 CA  ]
+
+847 -> 849: Length = 0.01, Path = [847 -> 849]
+Path_mapped = [Residue 848 CA   -> Residue 850 CA  ]
+
+34 -> 35: Length = 0.01, Path = [34 -> 35]
+Path_mapped = [Residue 35 C5'   -> Residue 36 C5'  ]
+
+88 -> 204: Length = 0.01, Path = [88 -> 204]
+Path_mapped = [Residue 89 C5'   -> Residue 205 C5'  ]
+
+1148 -> 1156: Length = 0.01, Path = [1148 -> 1158 -> 1156]
+Path_mapped = [Residue 1149 CA   -> Residue 1159 CA   -> Residue 1157 CA  ]
+
+898 -> 960: Length = 0.01, Path = [898 -> 960]
+Path_mapped = [Residue 899 CA   -> Residue 961 CA  ]
+
+592 -> 594: Length = 0.01, Path = [592 -> 594]
+Path_mapped = [Residue 593 CA   -> Residue 595 CA  ]
+
+593 -> 594: Length = 0.01, Path = [593 -> 594]
+Path_mapped = [Residue 594 CA   -> Residue 595 CA  ]
+
+940 -> 941: Length = 0.01, Path = [940 -> 941]
+Path_mapped = [Residue 941 CA   -> Residue 942 CA  ]
+
+421 -> 422: Length = 0.01, Path = [421 -> 422]
+Path_mapped = [Residue 422 CA   -> Residue 423 CA  ]
+
+769 -> 771: Length = 0.01, Path = [769 -> 771]
+Path_mapped = [Residue 770 CA   -> Residue 772 CA  ]
+
+616 -> 618: Length = 0.01, Path = [616 -> 618]
+Path_mapped = [Residue 617 CA   -> Residue 619 CA  ]
+
+159 -> 160: Length = 0.01, Path = [159 -> 160]
+Path_mapped = [Residue 160 C5'   -> Residue 161 C5'  ]
+
+209 -> 210: Length = 0.01, Path = [209 -> 210]
+Path_mapped = [Residue 210 C5'   -> Residue 211 C5'  ]
+
+387 -> 1121: Length = 0.01, Path = [387 -> 1121]
+Path_mapped = [Residue 388 CA   -> Residue 1122 CA  ]
+
+900 -> 965: Length = 0.01, Path = [900 -> 965]
+Path_mapped = [Residue 901 CA   -> Residue 966 CA  ]
+
+351 -> 352: Length = 0.01, Path = [351 -> 352]
+Path_mapped = [Residue 352 CA   -> Residue 353 CA  ]
+
+383 -> 384: Length = 0.01, Path = [383 -> 384]
+Path_mapped = [Residue 384 CA   -> Residue 385 CA  ]
+
+382 -> 384: Length = 0.01, Path = [382 -> 384]
+Path_mapped = [Residue 383 CA   -> Residue 385 CA  ]
+
+989 -> 991: Length = 0.01, Path = [989 -> 991]
+Path_mapped = [Residue 990 CA   -> Residue 992 CA  ]
+
+370 -> 372: Length = 0.01, Path = [370 -> 372]
+Path_mapped = [Residue 371 CA   -> Residue 373 CA  ]
+
+762 -> 764: Length = 0.01, Path = [762 -> 764]
+Path_mapped = [Residue 763 CA   -> Residue 765 CA  ]
+
+1186 -> 1188: Length = 0.01, Path = [1186 -> 1188]
+Path_mapped = [Residue 1187 CA   -> Residue 1189 CA  ]
+
+1202 -> 1203: Length = 0.01, Path = [1202 -> 1203]
+Path_mapped = [Residue 1203 CA   -> Residue 1204 CA  ]
+
+64 -> 65: Length = 0.01, Path = [64 -> 65]
+Path_mapped = [Residue 65 C5'   -> Residue 66 C5'  ]
+
+532 -> 534: Length = 0.01, Path = [532 -> 534]
+Path_mapped = [Residue 533 CA   -> Residue 535 CA  ]
+
+859 -> 860: Length = 0.01, Path = [859 -> 860]
+Path_mapped = [Residue 860 CA   -> Residue 861 CA  ]
+
+20 -> 272: Length = 0.01, Path = [20 -> 272]
+Path_mapped = [Residue 21 C5'   -> Residue 273 C5'  ]
+
+848 -> 869: Length = 0.01, Path = [848 -> 869]
+Path_mapped = [Residue 849 CA   -> Residue 870 CA  ]
+
+904 -> 968: Length = 0.01, Path = [904 -> 968]
+Path_mapped = [Residue 905 CA   -> Residue 969 CA  ]
+
+761 -> 764: Length = 0.01, Path = [761 -> 764]
+Path_mapped = [Residue 762 CA   -> Residue 765 CA  ]
+
+885 -> 886: Length = 0.01, Path = [885 -> 886]
+Path_mapped = [Residue 886 CA   -> Residue 887 CA  ]
+
+406 -> 407: Length = 0.01, Path = [406 -> 407]
+Path_mapped = [Residue 407 CA   -> Residue 408 CA  ]
+
+726 -> 729: Length = 0.01, Path = [726 -> 729]
+Path_mapped = [Residue 727 CA   -> Residue 730 CA  ]
+
+273 -> 274: Length = 0.01, Path = [273 -> 274]
+Path_mapped = [Residue 274 C5'   -> Residue 275 C5'  ]
+
+581 -> 582: Length = 0.01, Path = [581 -> 582]
+Path_mapped = [Residue 582 CA   -> Residue 583 CA  ]
+
+383 -> 385: Length = 0.01, Path = [383 -> 385]
+Path_mapped = [Residue 384 CA   -> Residue 386 CA  ]
+
+881 -> 885: Length = 0.01, Path = [881 -> 885]
+Path_mapped = [Residue 882 CA   -> Residue 886 CA  ]
+
+526 -> 1207: Length = 0.01, Path = [526 -> 1207]
+Path_mapped = [Residue 527 CA   -> Residue 1208 CA  ]
+
+766 -> 769: Length = 0.01, Path = [766 -> 769]
+Path_mapped = [Residue 767 CA   -> Residue 770 CA  ]
+
+772 -> 775: Length = 0.01, Path = [772 -> 775]
+Path_mapped = [Residue 773 CA   -> Residue 776 CA  ]
+
+846 -> 850: Length = 0.01, Path = [846 -> 850]
+Path_mapped = [Residue 847 CA   -> Residue 851 CA  ]
+
+501 -> 513: Length = 0.01, Path = [501 -> 513]
+Path_mapped = [Residue 502 CA   -> Residue 514 CA  ]
+
+937 -> 938: Length = 0.01, Path = [937 -> 938]
+Path_mapped = [Residue 938 CA   -> Residue 939 CA  ]
+
+1041 -> 1182: Length = 0.01, Path = [1041 -> 1182]
+Path_mapped = [Residue 1042 CA   -> Residue 1183 CA  ]
+
+1112 -> 1245: Length = 0.01, Path = [1112 -> 1245]
+Path_mapped = [Residue 1113 CA   -> Residue 1246 CA  ]
+
+1153 -> 1154: Length = 0.01, Path = [1153 -> 1154]
+Path_mapped = [Residue 1154 CA   -> Residue 1155 CA  ]
+
+1155 -> 1156: Length = 0.01, Path = [1155 -> 1156]
+Path_mapped = [Residue 1156 CA   -> Residue 1157 CA  ]
+
+380 -> 381: Length = 0.01, Path = [380 -> 381]
+Path_mapped = [Residue 381 CA   -> Residue 382 CA  ]
+
+412 -> 413: Length = 0.01, Path = [412 -> 413]
+Path_mapped = [Residue 413 CA   -> Residue 414 CA  ]
+
+382 -> 385: Length = 0.01, Path = [382 -> 385]
+Path_mapped = [Residue 383 CA   -> Residue 386 CA  ]
+
+383 -> 387: Length = 0.01, Path = [383 -> 387]
+Path_mapped = [Residue 384 CA   -> Residue 388 CA  ]
+
+843 -> 873: Length = 0.01, Path = [843 -> 873]
+Path_mapped = [Residue 844 CA   -> Residue 874 CA  ]
+
+20 -> 274: Length = 0.01, Path = [20 -> 274]
+Path_mapped = [Residue 21 C5'   -> Residue 275 C5'  ]
+
+752 -> 756: Length = 0.01, Path = [752 -> 756]
+Path_mapped = [Residue 753 CA   -> Residue 757 CA  ]
+
+59 -> 60: Length = 0.01, Path = [59 -> 60]
+Path_mapped = [Residue 60 C5'   -> Residue 61 C5'  ]
+
+599 -> 600: Length = 0.01, Path = [599 -> 600]
+Path_mapped = [Residue 600 CA   -> Residue 601 CA  ]
+
+696 -> 697: Length = 0.01, Path = [696 -> 697]
+Path_mapped = [Residue 697 CA   -> Residue 698 CA  ]
+
+967 -> 970: Length = 0.01, Path = [967 -> 970]
+Path_mapped = [Residue 968 CA   -> Residue 971 CA  ]
+
+590 -> 701: Length = 0.01, Path = [590 -> 699 -> 701]
+Path_mapped = [Residue 591 CA   -> Residue 700 CA   -> Residue 702 CA  ]
+
+455 -> 458: Length = 0.01, Path = [455 -> 458]
+Path_mapped = [Residue 456 CA   -> Residue 459 CA  ]
+
+639 -> 640: Length = 0.01, Path = [639 -> 640]
+Path_mapped = [Residue 640 CA   -> Residue 641 CA  ]
+
+341 -> 344: Length = 0.01, Path = [341 -> 344]
+Path_mapped = [Residue 342 CA   -> Residue 345 CA  ]
+
+942 -> 943: Length = 0.01, Path = [942 -> 943]
+Path_mapped = [Residue 943 CA   -> Residue 944 CA  ]
+
+757 -> 765: Length = 0.01, Path = [757 -> 765]
+Path_mapped = [Residue 758 CA   -> Residue 766 CA  ]
+
+699 -> 702: Length = 0.01, Path = [699 -> 702]
+Path_mapped = [Residue 700 CA   -> Residue 703 CA  ]
+
+766 -> 771: Length = 0.01, Path = [766 -> 771]
+Path_mapped = [Residue 767 CA   -> Residue 772 CA  ]
+
+183 -> 184: Length = 0.01, Path = [183 -> 184]
+Path_mapped = [Residue 184 C5'   -> Residue 185 C5'  ]
+
+604 -> 605: Length = 0.01, Path = [604 -> 605]
+Path_mapped = [Residue 605 CA   -> Residue 606 CA  ]
+
+832 -> 833: Length = 0.01, Path = [832 -> 833]
+Path_mapped = [Residue 833 CA   -> Residue 834 CA  ]
+
+351 -> 353: Length = 0.01, Path = [351 -> 353]
+Path_mapped = [Residue 352 CA   -> Residue 354 CA  ]
+
+499 -> 500: Length = 0.01, Path = [499 -> 500]
+Path_mapped = [Residue 500 CA   -> Residue 501 CA  ]
+
+895 -> 896: Length = 0.01, Path = [895 -> 896]
+Path_mapped = [Residue 896 CA   -> Residue 897 CA  ]
+
+358 -> 359: Length = 0.01, Path = [358 -> 359]
+Path_mapped = [Residue 359 CA   -> Residue 360 CA  ]
+
+985 -> 987: Length = 0.01, Path = [985 -> 987]
+Path_mapped = [Residue 986 CA   -> Residue 988 CA  ]
+
+1019 -> 1020: Length = 0.01, Path = [1019 -> 1020]
+Path_mapped = [Residue 1020 CA   -> Residue 1021 CA  ]
+
+1072 -> 1179: Length = 0.01, Path = [1072 -> 1179]
+Path_mapped = [Residue 1073 CA   -> Residue 1180 CA  ]
+
+210 -> 211: Length = 0.01, Path = [210 -> 211]
+Path_mapped = [Residue 211 C5'   -> Residue 212 C5'  ]
+
+592 -> 593: Length = 0.01, Path = [592 -> 593]
+Path_mapped = [Residue 593 CA   -> Residue 594 CA  ]
+
+767 -> 769: Length = 0.01, Path = [767 -> 769]
+Path_mapped = [Residue 768 CA   -> Residue 770 CA  ]
+
+1067 -> 1068: Length = 0.01, Path = [1067 -> 1068]
+Path_mapped = [Residue 1068 CA   -> Residue 1069 CA  ]
+
+769 -> 772: Length = 0.01, Path = [769 -> 771 -> 772]
+Path_mapped = [Residue 770 CA   -> Residue 772 CA   -> Residue 773 CA  ]
+
+37 -> 38: Length = 0.01, Path = [37 -> 38]
+Path_mapped = [Residue 38 C5'   -> Residue 39 C5'  ]
+
+844 -> 845: Length = 0.01, Path = [844 -> 845]
+Path_mapped = [Residue 845 CA   -> Residue 846 CA  ]
+
+1105 -> 1106: Length = 0.01, Path = [1105 -> 1106]
+Path_mapped = [Residue 1106 CA   -> Residue 1107 CA  ]
+
+500 -> 516: Length = 0.01, Path = [500 -> 516]
+Path_mapped = [Residue 501 CA   -> Residue 517 CA  ]
+
+1186 -> 1189: Length = 0.01, Path = [1186 -> 1189]
+Path_mapped = [Residue 1187 CA   -> Residue 1190 CA  ]
+
+514 -> 515: Length = 0.01, Path = [514 -> 515]
+Path_mapped = [Residue 515 CA   -> Residue 516 CA  ]
+
+609 -> 612: Length = 0.01, Path = [609 -> 612]
+Path_mapped = [Residue 610 CA   -> Residue 613 CA  ]
+
+734 -> 735: Length = 0.01, Path = [734 -> 735]
+Path_mapped = [Residue 735 CA   -> Residue 736 CA  ]
+
+641 -> 832: Length = 0.01, Path = [641 -> 832]
+Path_mapped = [Residue 642 CA   -> Residue 833 CA  ]
+
+1210 -> 1211: Length = 0.01, Path = [1210 -> 1211]
+Path_mapped = [Residue 1211 CA   -> Residue 1212 CA  ]
+
+303 -> 305: Length = 0.01, Path = [303 -> 305]
+Path_mapped = [Residue 304 CA   -> Residue 306 CA  ]
+
+1101 -> 1123: Length = 0.01, Path = [1101 -> 1123]
+Path_mapped = [Residue 1102 CA   -> Residue 1124 CA  ]
+
+1251 -> 1252: Length = 0.01, Path = [1251 -> 1252]
+Path_mapped = [Residue 1252 CA   -> Residue 1253 CA  ]
+
+264 -> 265: Length = 0.01, Path = [264 -> 265]
+Path_mapped = [Residue 265 C5'   -> Residue 266 C5'  ]
+
+477 -> 478: Length = 0.01, Path = [477 -> 478]
+Path_mapped = [Residue 478 CA   -> Residue 479 CA  ]
+
+644 -> 645: Length = 0.01, Path = [644 -> 645]
+Path_mapped = [Residue 645 CA   -> Residue 646 CA  ]
+
+503 -> 505: Length = 0.01, Path = [503 -> 505]
+Path_mapped = [Residue 504 CA   -> Residue 506 CA  ]
+
+510 -> 511: Length = 0.01, Path = [510 -> 511]
+Path_mapped = [Residue 511 CA   -> Residue 512 CA  ]
+
+747 -> 748: Length = 0.01, Path = [747 -> 748]
+Path_mapped = [Residue 748 CA   -> Residue 749 CA  ]
+
+888 -> 960: Length = 0.01, Path = [888 -> 958 -> 960]
+Path_mapped = [Residue 889 CA   -> Residue 959 CA   -> Residue 961 CA  ]
+
+372 -> 502: Length = 0.01, Path = [372 -> 502]
+Path_mapped = [Residue 373 CA   -> Residue 503 CA  ]
+
+556 -> 692: Length = 0.01, Path = [556 -> 692]
+Path_mapped = [Residue 557 CA   -> Residue 693 CA  ]
+
+561 -> 574: Length = 0.01, Path = [561 -> 574]
+Path_mapped = [Residue 562 CA   -> Residue 575 CA  ]
+
+888 -> 892: Length = 0.01, Path = [888 -> 892]
+Path_mapped = [Residue 889 CA   -> Residue 893 CA  ]
+
+698 -> 701: Length = 0.01, Path = [698 -> 701]
+Path_mapped = [Residue 699 CA   -> Residue 702 CA  ]
+
+953 -> 957: Length = 0.01, Path = [953 -> 957]
+Path_mapped = [Residue 954 CA   -> Residue 958 CA  ]
+
+1178 -> 1181: Length = 0.01, Path = [1178 -> 1181]
+Path_mapped = [Residue 1179 CA   -> Residue 1182 CA  ]
+
+651 -> 653: Length = 0.01, Path = [651 -> 653]
+Path_mapped = [Residue 652 CA   -> Residue 654 CA  ]
+
+670 -> 671: Length = 0.01, Path = [670 -> 671]
+Path_mapped = [Residue 671 CA   -> Residue 672 CA  ]
+
