@@ -89,8 +89,9 @@ def write_summary():
                                                  sort_keys=True))
 
 
-def run_example(run_dir, replicas=1, find_path=False):
-    """Run the example in run_dir, its trajectory listed `replicas` times
+def run_example(run_dir, replicas=1, find_path=False, flags=()):
+    """Run the example in run_dir, its trajectory listed `replicas` times,
+    with the given command-line flags
 
     Returns:
         (outputs, duration): the outputs directory and the run's duration in
@@ -113,7 +114,7 @@ def run_example(run_dir, replicas=1, find_path=False):
     compass = Path(sys.executable).parent / "compass"
     env = dict(os.environ, MPLBACKEND="Agg")
     started = time.monotonic()
-    result = subprocess.run([str(compass), config.name], cwd=run_dir,
+    result = subprocess.run([str(compass), config.name, *flags], cwd=run_dir,
                             env=env, capture_output=True, text=True)
     duration = round(time.monotonic() - started, 2)
     assert result.returncode == 0, (
@@ -361,3 +362,35 @@ def test_paths_between_requested_residues(replicas_output_dir):
             nx.shortest_path_length(G, *expected, weight="weight")), (
             f"{pair}: the first path is not a shortest one")
         assert paths[1] != paths[0], f"{pair}: no alternative path"
+
+
+# Every optional output switched off on the command line
+SKIP_FLAGS = ("--no-images", "--no-pymol", "--no-shortest-paths")
+
+
+@pytest.fixture(scope="module")
+def skipped_output_dir(tmp_path_factory):
+    """Run the example with SKIP_FLAGS and the path finder on; return its
+    outputs"""
+    return run_example(tmp_path_factory.mktemp("skipped"), find_path=True,
+                       flags=SKIP_FLAGS)[0]
+
+
+@pytest.mark.version_independent
+def test_skipped_outputs(output_dir, skipped_output_dir):
+    """With SKIP_FLAGS, the plots, PyMOL scripts and shortest paths are not
+    written, and every other output is the same as in a full run"""
+    def optional(name):
+        return name.endswith((".png", ".pml", ".pdb", "_shortest_paths.txt"))
+
+    produced = list_outputs(skipped_output_dir)
+    assert [name for name in produced if optional(name)] == []
+    # The path finder still lists its paths
+    assert any("_alt_paths_" in name for name in produced)
+    expected = [name for name in list_outputs(output_dir)
+                if not optional(name)]
+    assert [name for name in produced if "_alt_paths_" not in name] == expected
+    for name in expected:
+        if Path(name).name not in NOT_COMPARED:
+            assert (comparable_bytes(skipped_output_dir / name)
+                    == comparable_bytes(output_dir / name)), name

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2 (2026-11-27)
+
+- New command-line options to skip optional outputs: `--no-images` (PNG plots),
+  `--no-pymol` (PyMOL scripts) and `--no-shortest-paths` (shortest paths between all
+  residue pairs and the top paths taken from them). All other outputs are unchanged.
+
 ## 1.1 (2026-11-27)
 
 Maintenance release. `v1.0+jctc2025` is the code as published with Bheemireddy et al.,

@@ -272,9 +272,10 @@ def process_matrices(arg, n, ave_min_dist, occ_nb, cp, occ_sb, occ_hb,
         matrices[matrix].update({"data": matrix_data})
 
         # Plot matrices
-        plot_name = matrix_name.replace(".mat", ".png")
-        matrix_title = matrices[matrix]["title"]
-        plot_matrix(matrix_data, matrix_title, plot_name)
+        if getattr(arg, "images", True):
+            plot_name = matrix_name.replace(".mat", ".png")
+            matrix_title = matrices[matrix]["title"]
+            plot_matrix(matrix_data, matrix_title, plot_name)
 
     saving_time = round(time.time() - first_timer, 2)
     print(f" ⏱️  Until saving & plotting matrices: {saving_time} s")
