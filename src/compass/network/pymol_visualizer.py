@@ -13,6 +13,45 @@ PATH_COLORS = ["skyblue", "orange", "forest", "magenta", "yelloworange",
                "hotpink"]
 
 
+# Radius in angstrom of a top-path step per unit of line thickness, which
+# runs from 1 to 11 with the step's edge betweenness
+TOP_PATH_RADIUS = 0.12
+
+# Draws a top path's steps in PyMOL as dark grey cylinders, in one object:
+# _compass_path_steps(name, [(chain1, resi1, chain2, resi2, radius), ...])
+TOP_PATHS_PYTHON = """python
+from pymol.cgo import CYLINDER
+_compass_xyz = {}
+cmd.iterate_state(1, '_top_paths_atoms',
+                  '_compass_xyz[(chain.strip(), resi)] = (x, y, z)',
+                  space={'_compass_xyz': _compass_xyz})
+def _compass_path_steps(name, steps):
+    cgo = []
+    for chain1, resi1, chain2, resi2, radius in steps:
+        cgo += [CYLINDER, *_compass_xyz[(chain1, resi1)],
+                *_compass_xyz[(chain2, resi2)], radius,
+                0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    cmd.load_cgo(cgo, name)
+# Switch the path groups themselves off or on, not their members: a group
+# remembers which members were on, so `disable path_*` would leave every path
+# empty, and switching top_paths off would bring back all paths at the next click
+def _compass_switch_paths(on):
+    import re
+    for name in cmd.get_names('all'):
+        if re.fullmatch(r'path_\\d+', name):
+            (cmd.enable if on else cmd.disable)(name)
+cmd.extend('hide_paths', lambda: _compass_switch_paths(False))
+cmd.extend('show_paths', lambda: _compass_switch_paths(True))
+python end
+"""
+
+# How to look at one top path at a time, printed when the script has run
+TOP_PATHS_HELP = (
+    "/print('\\nTop paths: one group per path, path_1, path_2, ... in the "
+    "order of the top-paths file. To see one path at a time, type: "
+    "hide_paths  then click a path in the panel. "
+    "To see them all again, type: show_paths\\n')\n")
+
 def residue_selection(res_num, chain_id, atom_name=None):
     """
     PyMOL selection of a residue's representative atom.
@@ -451,9 +490,10 @@ class PyMOLVisualizer:
                                                 output_pml_file):
         """
         Generates a PyMOL script showing the top shortest paths as one closed
-        group, top_paths: each step of the paths a line whose thickness
-        follows its edge betweenness, and the residues on the paths as spheres
-        in one object.
+        group, top_paths, holding one group per path, path_1, path_2, ... in
+        the order of the paths file, so each path can be shown on its own:
+        each step of the path a line whose thickness follows its edge
+        betweenness, and the path's residues as spheres.
 
         Args:
             top_50_file (str): The top shortest paths, as written by
@@ -491,60 +531,77 @@ class PyMOLVisualizer:
             print(f"Error reading top shortest paths file: {e}")
             return
 
-        # Every step once, in the order the paths go through them
-        edges, residues = {}, {}
+        # Each path as its residues and its steps, with each step's radius
+        top_paths = []
         for path in paths:
-            for node1, node2 in zip(path, path[1:]):
-                try:
-                    ends = tuple((int(self.atom_mapping[str(node)][2]),
-                                  str(self.atom_mapping[str(node)][3]).strip())
-                                 for node in (node1, node2))
-                except KeyError as e:
-                    print(f"Warning: Node {e} not found in atom mappings.")
-                    continue
-                if ends not in betweenness:
+            try:
+                residues = [(int(self.atom_mapping[str(node)][2]),
+                             str(self.atom_mapping[str(node)][3]).strip())
+                            for node in path]
+            except KeyError as e:
+                print(f"Warning: Node {e} not found in atom mappings.")
+                continue
+            steps = []
+            for end1, end2 in zip(residues, residues[1:]):
+                if (end1, end2) not in betweenness:
                     print(f"Warning: No betweenness data for edge "
-                          f"({node1}, {node2}).")
+                          f"({residue_label(*end1)}, {residue_label(*end2)}).")
                     continue
-                edges.setdefault(tuple(sorted(ends)), betweenness[ends])
-                residues.update(dict.fromkeys(ends))
+                thickness = (1 + 10 * betweenness[(end1, end2)]
+                             / (max_betweenness or 1))
+                steps.append((end1[1], str(end1[0]), end2[1], str(end2[0]),
+                              round(TOP_PATH_RADIUS * thickness, 3)))
+            top_paths.append((residues, steps))
 
         try:
             with open(output_pml_file, 'w') as f:
                 structure = self._structure_name()
                 f.write(self._load_command())
-                for (end1, end2), value in edges.items():
-                    # One object per edge: PyMOL sets one dash width per object
-                    name = f"edge_{residue_label(*end1)}_{residue_label(*end2)}"
-                    thickness = 1 + 10 * value / (max_betweenness or 1)
-                    f.write(f"distance {name}, "
-                            f"{structure} and {residue_selection(*end1)}, "
-                            f"{structure} and {residue_selection(*end2)}\n")
-                    f.write(f"set dash_width, {thickness:.2f}, {name}\n")
+                residues = list(dict.fromkeys(
+                    residue for path, _ in top_paths for residue in path))
+                if residues:
+                    # The paths' atoms copied once into a small hidden object:
+                    # every selection below then searches a few hundred atoms
+                    # instead of the whole structure
+                    for i in range(0, len(residues), 50):
+                        chunk = " or ".join(residue_selection(*residue)
+                                            for residue in residues[i:i + 50])
+                        previous = "_top_paths_sel or " if i else ""
+                        f.write(f"select _top_paths_sel, "
+                                f"{previous}({chunk})\n")
+                    f.write(f"create _top_paths_atoms, "
+                            f"{structure} and _top_paths_sel\n")
+                    f.write("delete _top_paths_sel\n")
+                    f.write("disable _top_paths_atoms\n")
+                    # The steps are drawn as cylinders, one object per path:
+                    # a distance object has one width only, and one distance
+                    # object per step took minutes to open for long paths
+                    f.write(TOP_PATHS_PYTHON)
+                for i, (path, steps) in enumerate(top_paths, start=1):
+                    name = f"path_{i}"
+                    f.write(f"/_compass_path_steps('{name}_edges', "
+                            f"{steps!r})\n")
+                    selection = " or ".join(residue_selection(*residue)
+                                            for residue in path)
+                    f.write(f"create {name}_residues, "
+                            f"_top_paths_atoms and ({selection})\n")
+                    f.write(f"hide everything, {name}_residues\n")
+                    f.write(f"show spheres, {name}_residues\n")
+                    f.write(f"group {name}, {name}_*\n")
+                    f.write(f"group {name}, action=close\n")
                     f.write(f"group top_paths, {name}\n")
                 if residues:
-                    # Selected a few residues at a time to keep lines short
-                    nodes = list(residues)
-                    for i in range(0, len(nodes), 50):
-                        chunk = " or ".join(residue_selection(*node)
-                                            for node in nodes[i:i + 50])
-                        previous = "top_paths_sel or " if i else ""
-                        f.write(f"select top_paths_sel, {previous}({chunk})\n")
-                    f.write(f"create top_paths_residues, "
-                            f"{structure} and top_paths_sel\n")
-                    f.write("delete top_paths_sel\n")
-                    f.write("hide everything, top_paths_residues\n")
-                    f.write("show spheres, top_paths_residues\n")
-                    f.write("group top_paths, top_paths_residues\n")
+                    f.write("delete _top_paths_atoms\n")
                 f.write("group top_paths, action=close\n")
 
                 # Finalize script
-                f.write("hide labels\n")
-                f.write("set dash_gap, 0\n")
-                f.write("set dash_color, grey10\n")
                 f.write("bg_color white\n")
                 f.write("set sphere_transparency, 0.3\n")
                 f.write("set sphere_scale, 0.5\n")
+                # Last, so it stays in view below the commands PyMOL echoes.
+                # A disabled group remembers which members were on, so
+                # switching top_paths off and one path on shows them all again
+                f.write(TOP_PATHS_HELP)
 
             print(f"🧊 PyMOL script for top shortest paths saved to {output_pml_file}")
         except Exception as e:

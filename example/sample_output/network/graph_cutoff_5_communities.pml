@@ -1,4 +1,4 @@
-/import os; cmd.load(os.path.join(os.path.dirname(getattr(cmd._pymol, '__script__', '')), '1kx5_dry_internal.pdb'), '1kx5_dry_internal')
+/import os; cmd.load(os.path.join(os.path.dirname(getattr(cmd._pymol, '__script__', '')), '1kx5_dry.pdb'), '1kx5_dry')
 set_color color0, [1.0, 0.0, 0.0]
 set_color color1, [0.0, 1.0, 0.0]
 set_color color2, [0.0, 0.0, 1.0]

@@ -1,15 +1,7 @@
-import itertools
+import heapq
 import time
 
 import networkx as nx
-
-# The top-path ranking follows the paper (strongest paths first), but the
-# selection criterion is pending a method decision: with the current adjacency,
-# the strongest paths are often single edges between neighbouring residues
-TOP_PATHS_NOTE = ("NOTE: paths are ranked strongest first (lowest cost "
-                  "-log(coupling)); the ranking criterion is pending a method "
-                  "decision, and with the current adjacency the strongest "
-                  "paths are often single edges between neighbouring residues")
 
 
 class NetworkParameters:
@@ -94,7 +86,7 @@ class NetworkParameters:
             try:
                 # Compute all shortest paths from source in one call
                 distances, paths = nx.single_source_dijkstra(self.G, source,
-                                                             weight='cost')
+                                                             weight='weight')
                 # This avoids redundant path storage
                 for target in (n for n in nodes if n > source):
                     if target in paths:
@@ -124,12 +116,12 @@ class NetworkParameters:
         total_residues = len(nodes)
         residue_threshold = 0.2 * total_residues
 
-        # Create and sort path list by cost (ascending: strongest paths first)
+        # Create and sort path list by length (descending)
         path_list = [
             (source, target, length)
             for (source, target), length in path_lengths.items()
         ]
-        path_list.sort(key=lambda x: x[2])
+        path_list.sort(key=lambda x: x[2], reverse=True)
 
         # Collect paths until reaching threshold
         collected_paths = []
@@ -197,7 +189,6 @@ class NetworkParameters:
         """
         with open(top_file, 'w') as file:
             file.write("Top 50 Shortest Paths:\n")
-            file.write(f"{TOP_PATHS_NOTE}\n")
             unique_top_paths = set()
 
             for source, target, length in top_paths:
@@ -233,7 +224,6 @@ class NetworkParameters:
 
         print(
             f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
-        print(f" ⚠️  {TOP_PATHS_NOTE}")
 
     def _node_of(self, residue):
         """Graph node of a residue written as `number:chain` or `number:`"""
@@ -250,28 +240,78 @@ class NetworkParameters:
     def find_alternative_paths(self, source_residue, target_residue,
                                alt_paths_file, k=2):
         """
-        Finds the k lowest-cost paths using Yen's algorithm.
+        Finds the top k alternative paths using Yen's algorithm.
 
         Args:
             source_residue (str): The source residue, as `number:chain`.
             target_residue (str): The target residue, as `number:chain`.
             alt_paths_file (str): File to store alternative paths.
-            k (int): Number of paths to find, the shortest one included.
+            k (int): Number of alternative paths to find.
 
         Returns:
-            list: The paths, cheapest first.
+            list: A list of alternative paths.
         """
         node1 = self._node_of(source_residue)
         node2 = self._node_of(target_residue)
 
-        # Yen's algorithm as networkx implements it: simple paths in order of
-        # increasing total cost
-        try:
-            paths = list(itertools.islice(
-                nx.shortest_simple_paths(self.G, node1, node2, weight='cost'),
-                k))
-        except nx.NetworkXNoPath:
-            paths = []
+        def find_yen_k_paths():
+            """Implementation of Yen's k shortest paths algorithm."""
+            A = []  # List of found paths
+            B = []  # Candidate paths heap
+
+            # Find the initial shortest path
+            try:
+                path = nx.shortest_path(self.G, node1, node2, weight='weight')
+                A.append(path)
+            except nx.NetworkXNoPath:
+                return []
+
+            # Find k-1 more paths
+            for _ in range(1, k):
+                prev_path = A[-1]
+
+                # Examine each node in the previous path
+                for i in range(len(prev_path) - 1):
+                    spur_node = prev_path[i]
+                    root_path = prev_path[:i + 1]
+
+                    # Store removed edges to restore later
+                    removed_edges = []
+
+                    # Remove edges that were part of previous paths
+                    for path in A:
+                        if len(path) > i and path[:i + 1] == root_path:
+                            u, v = path[i], path[i + 1]
+                            if self.G.has_edge(u, v):
+                                removed_edges.append(
+                                    (u, v, self.G[u][v].copy()))
+                                self.G.remove_edge(u, v)
+
+                    try:
+                        # Find new path from spur node to target
+                        spur_path = nx.shortest_path(self.G, spur_node, node2,
+                                                     weight='weight')
+                        total_path = root_path[:-1] + spur_path
+                        if total_path not in B:
+                            heapq.heappush(B, total_path)
+                    except nx.NetworkXNoPath:
+                        pass
+
+                    # Restore removed edges
+                    for u, v, data in removed_edges:
+                        self.G.add_edge(u, v, **data)
+
+                if not B:
+                    break
+
+                # Add the best candidate to solution
+                new_path = heapq.heappop(B)
+                A.append(new_path)
+
+            return A
+
+        # Find paths using Yen's algorithm
+        paths = find_yen_k_paths()
 
         # Write paths to the specified file
         with open(alt_paths_file, 'w') as f:
@@ -318,8 +358,8 @@ class NetworkParameters:
             tuple: A tuple containing dictionaries for betweenness, closeness, and degree centralities.
         """
         start_time = time.time()
-        betweenness = nx.betweenness_centrality(self.G, weight='cost')
-        closeness = nx.closeness_centrality(self.G, distance='cost')
+        betweenness = nx.betweenness_centrality(self.G, weight='weight')
+        closeness = nx.closeness_centrality(self.G, distance='weight')
         degree = dict(self.G.degree())
         end_time = time.time()
         return betweenness, closeness, degree
@@ -352,7 +392,7 @@ class NetworkParameters:
         """
         start_time = time.time()
         edge_betweenness = nx.edge_betweenness_centrality(self.G,
-                                                          weight='cost')
+                                                          weight='weight')
         end_time = time.time()
         return edge_betweenness
 

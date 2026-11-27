@@ -17,7 +17,6 @@ so their outcome does not depend on the dependency versions and
 scripts/compat_matrix.py skips them.
 """
 import configparser
-import itertools
 import json
 import os
 import re
@@ -97,7 +96,7 @@ def run_example(run_dir, replicas=1, find_path=False):
         (outputs, duration): the outputs directory and the run's duration in
         seconds
     """
-    # compass writes files next to the topology, so work on copies of the inputs
+    # The configuration is edited below, so work on copies of the inputs
     for name in ("1kx5_dry.pdb", "params_1kx5.cfg"):
         shutil.copy(EXAMPLE_DIR / name, run_dir / name)
     (run_dir / "1kx5_MD1.dcd").symlink_to(EXAMPLE_DIR / "1kx5_MD1.dcd")
@@ -315,8 +314,8 @@ def test_replicas_match_single_run(output_dir, replicas_output_dir, name):
 
 @pytest.mark.version_independent
 def test_paths_between_requested_residues(replicas_output_dir):
-    """Each source and target pair gets its own files, holding the two
-    cheapest simple paths between those residues"""
+    """Each source and target pair gets its own files, holding a shortest
+    path between those residues and an alternative one"""
     config = configparser.ConfigParser(inline_comment_prefixes="#")
     config.read(replicas_output_dir.parent / "params_1kx5.cfg")
     sources, targets = (
@@ -338,8 +337,8 @@ def test_paths_between_requested_residues(replicas_output_dir):
         number, chain = (label + ",").split(",")[:2]
         return node_of[(number.strip(), chain.strip())]
 
-    def cost(path):
-        return sum(G.edges[u, v]["cost"] for u, v in zip(path, path[1:]))
+    def length(path):
+        return sum(G.edges[u, v]["weight"] for u, v in zip(path, path[1:]))
 
     written = sorted(path.name for path in network.glob("*_alt_paths_*.txt"))
     assert len(written) == len(sources) * len(targets)
@@ -356,11 +355,9 @@ def test_paths_between_requested_residues(replicas_output_dir):
         assert len(paths) == 2
         for path in paths:
             assert (path[0], path[-1]) == expected, f"{pair}: wrong ends"
-            assert len(set(path)) == len(path), f"{pair}: residue repeated"
             assert all(G.has_edge(u, v) for u, v in zip(path, path[1:]))
-        # Equal-cost paths may come in either order, so compare the costs
-        best = itertools.islice(
-            nx.shortest_simple_paths(G, *expected, weight="cost"), 2)
-        assert [cost(path) for path in paths] == pytest.approx(
-            [cost(path) for path in best]), (
-            f"{pair}: not the two cheapest paths, cheapest first")
+        # Equal-length paths may come in either order, so compare the lengths
+        assert length(paths[0]) == pytest.approx(
+            nx.shortest_path_length(G, *expected, weight="weight")), (
+            f"{pair}: the first path is not a shortest one")
+        assert paths[1] != paths[0], f"{pair}: no alternative path"

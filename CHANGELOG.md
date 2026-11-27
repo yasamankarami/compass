@@ -28,28 +28,17 @@
   an effective 8.3 Å instead of 3.2 Å), so once two residues touched anywhere, any acidic O
   within 8.3 Å of a basic N counted as a salt bridge (e.g. i/i+4 pairs on the same helix).
   Affects SALTBRIDGES, INTERACTIONS, ADJACENCY and weight-dependent network outputs.
-- **Fixed:** edge weights (couplings, high = strong) were used directly as path costs, so
-  shortest paths, betweenness and closeness favoured the weakest couplings. Paths now
-  minimise cost = −log(coupling), i.e. maximise the product of couplings, and top paths are
-  ranked strongest first (lowest cost first). Graph JSONs gain a `cost` attribute; `weight`
-  still holds the coupling. Affects centralities, edge betweenness, hotspots, top paths and
-  alternative paths.
-  **Known limitation:** with the current adjacency, the strongest paths are single edges
-  between neighbouring residues, so the top-paths file is not informative until the
-  ranking criterion is revised; the file and the run log say so.
 - **Fixed:** distances up to 0.3 in the PCA map were set to 0 before building the adjacency,
-  which gave those residue pairs a coupling of exactly 1 and a path cost of almost nothing
-  (664 edges in the 1KX5 example), so shortest paths and betweenness went through them
-  first. The rule is not in the paper. Affects ADJACENCY, graph JSON weights, centralities,
-  edge betweenness, hotspots, top paths and alternative paths. Communities and cliques
-  are unchanged.
+  which gave those residue pairs a coupling of exactly 1 (664 edges in the 1KX5 example).
+  The rule is not in the paper. Affects ADJACENCY, graph JSON weights, centralities, edge
+  betweenness, hotspots, top paths and alternative paths. Communities and cliques are
+  unchanged.
 - **Fixed:** alternative paths between two residues. Residues are now found by number and
   chain; the number used to be taken as the node index, which picked the next residue, or
-  one in another chain. The k paths are the k cheapest simple paths (networkx's Yen); the
-  previous implementation could revisit a residue and did not order its candidates by cost.
-  Each source and target pair gets its own `_alt_paths_<source>_<target>.txt` and `.pml`,
-  where every pair used to overwrite the same file, and repeated pairs run once. A residue
-  that is missing or ambiguous stops the run with an error.
+  one in another chain. Each source and target pair gets its own
+  `_alt_paths_<source>_<target>.txt` and `.pml`, where every pair used to overwrite the same
+  file, and repeated pairs run once. A residue that is missing or ambiguous stops the run
+  with an error.
 - **Fixed:** residue labels are read from the topology, not from the PDB written for
   PyMOL. Writing that PDB shortens residue names, and some come back as another residue
   (an NMET read as an NME cap), which shifted every label after them. The run stops with
@@ -58,5 +47,18 @@
   visualisations; it now comes from the first frame of the first trajectory.
 - **Fixed (PyMOL scripts):** the scripts load the PDB from their own folder, so they open
   from anywhere (dragged in, File > Open), not only from the results folder. Residues
-  with a blank chain are selected correctly. The top paths form one closed group
-  (`top_paths`); the alternative paths form one coloured group per path.
+  with a blank chain are selected correctly. The alternative paths form one coloured
+  group per path.
+- **New (PyMOL scripts):** the top paths form one closed group, `top_paths`, holding one
+  group per path (`path_1`, `path_2`, … in the order of the top-paths file), so each path
+  can be shown on its own. A path's steps are drawn as cylinders in one object, each as
+  thick as before (following its edge betweenness), and its residues as spheres. A step
+  shared by several paths is drawn in each of them. The script adds two PyMOL commands,
+  `hide_paths` and `show_paths`, which switch every path group off or on so that paths
+  can then be clicked on one at a time; a note in the PyMOL console says so.
+- **Fixed (PyMOL scripts):** a PDB topology is shown as it is again, copied into the network
+  folder under its own name. The scripts showed a PDB written from the first frame of the
+  trajectory (`<topology>_internal.pdb`, saved next to the topology). Where the trajectory
+  lists the atoms in another order than the topology, that frame mixes them up within each
+  residue, and PyMOL drew the protein as a dashed line without secondary structure. Other
+  topology formats still get the first frame.

@@ -99,13 +99,19 @@ def runner():
     dist_cutoffs = [dict_arg["distance cutoffs"]["Graph"],
                     dict_arg["distance cutoffs"]["Cliques"]]
 
-    # Create a PDB for the network visualization
-    dirname, filename = os.path.split(arg.topo)
-    pdb_name = join(dirname, f'{filename.split(".")[0]}_internal.pdb')
-    # The structure for the visualizations: any frame will do
-    parsed = md.load_frame(arg.traj.split()[0], 0, top=arg.topo)
-    parsed.save_pdb(pdb_name)
-    arg.pdb_file_path = pdb_name
+    # The structure for the visualizations: a PDB topology as it is, as in the
+    # paper's runs, so its names and atom order are the user's own. A frame of
+    # a trajectory that lists the atoms in another order than the topology
+    # mixes them up within each residue, and PyMOL then finds no secondary
+    # structure. Other topologies get the first frame of the first trajectory.
+    if os.path.splitext(arg.topo)[1].lower() == '.pdb':
+        arg.pdb_file_path = arg.topo
+    else:
+        dirname, filename = os.path.split(arg.topo)
+        pdb_name = join(dirname, f'{filename.split(".")[0]}_internal.pdb')
+        parsed = md.load_frame(arg.traj.split()[0], 0, top=arg.topo)
+        parsed.save_pdb(pdb_name)
+        arg.pdb_file_path = pdb_name
 
     gn.process_graphs(arg, dist_cutoffs)
     graph_time = round(time.time() - first_timer, 2)
