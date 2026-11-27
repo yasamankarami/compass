@@ -1,11 +1,5 @@
 # Changelog
 
-## 1.2 (2026-11-27)
-
-- New command-line options to skip optional outputs: `--no-images` (PNG plots),
-  `--no-pymol` (PyMOL scripts) and `--no-shortest-paths` (shortest paths between all
-  residue pairs and the top paths taken from them). All other outputs are unchanged.
-
 ## 1.1 (2026-11-27)
 
 Maintenance release. `v1.0+jctc2025` is the code as published with Bheemireddy et al.,
@@ -17,8 +11,14 @@ slightly from 1.0 because of the fixes below.
 - Installable with pip (`pyproject.toml`); tested dependency ranges.
 - All random steps are seeded from one configurable seed.
 - Each run writes `provenance.json` (versions, configuration, seeds, input checksums).
-- `compass --help` and `compass --version`; clearer messages for wrong arguments.
 - Regression test that reruns the example and compares it with the reference output.
+
+### Command line
+
+- `compass --help` and `compass --version`; clearer messages for wrong arguments.
+- Options to skip optional outputs: `--no-images` (PNG plots), `--no-pymol` (PyMOL
+  scripts) and `--no-shortest-paths` (shortest paths between all residue pairs and the
+  top paths taken from them). All other outputs are unchanged.
 
 ### Fixes
 
