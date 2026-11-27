@@ -107,7 +107,7 @@ def find_sb(frame_coords, oxy_i, nitro_j, k):
     # Constants
     n1 = oxy_i.size
     n2 = nitro_j.size
-    min_dist_squared = k ** k
+    cutoff_squared = k * k
 
     # Find minimum distance using square values to save time
     for i in range(n1):
@@ -120,7 +120,7 @@ def find_sb(frame_coords, oxy_i, nitro_j, k):
                     + (coords1[1] - coords2[1]) ** 2
                     + (coords1[2] - coords2[2]) ** 2
             )
-            if dist_squared < min_dist_squared:
+            if dist_squared < cutoff_squared:
                 return True
     return False
 
@@ -170,14 +170,12 @@ def save_matrix(arr, n, out_name, norm=False, prec=2):
     Args:
         arr: array to save
         n: number of columns
-        missing: missing indices
         out_name: output file name
         norm: normalize the matrix?
-        diag: fill the diagonal with 1?
         prec: precision of the values to save
 
     Returns:
-        matrix_name: name of the saved matrix
+        matrix: the saved matrix (not rounded)
     """
     # Convert to matrix if needed
     matrix = tt.to_matrix(arr, n) if len(arr.shape) == 1 else arr
@@ -187,13 +185,6 @@ def save_matrix(arr, n, out_name, norm=False, prec=2):
         min_val = np.min(matrix)
         max_val = np.max(matrix)
         matrix = (matrix - min_val) / (max_val - min_val)
-
-    # Fill diagonal if requested
-    # if diag:
-    #     np.fill_diagonal(matrix, 1.0)
-
-    # Fill undefined rows with 0
-    # matrix[missing, :] = matrix[:, missing] = 0
 
     # Save matrix
     np.savetxt(out_name, matrix, fmt=f"%.{prec}f")
@@ -220,10 +211,10 @@ def get_matrix_name(out_dir, title, suffix):
 
 def plot_matrix(matrix, matrix_title, output_name):
     """
-    Plot the Generalized Correlation matrix.
+    Plot a residue-pair matrix as a heatmap
 
     Args:
-        matrix: Generalized Correlation matrix
+        matrix: matrix to plot
         matrix_title: title of the matrix
         output_name: output name for the plot
     """
@@ -236,11 +227,8 @@ def plot_matrix(matrix, matrix_title, output_name):
     plt.close()
 
 
-def process_matrices(arg, n, calphas, ave_min_dist, occ_nb, cp, occ_sb, occ_hb,
+def process_matrices(arg, n, ave_min_dist, occ_nb, cp, occ_sb, occ_hb,
                      occ_int, mi, gc, first_timer, ):
-    # Declare missing residues
-    # cp_miss = [i for i, x in enumerate(calphas) if calphas[x] == -1]
-
     # Declare matrices to process
     matrices = {
         "MINDIST": {"data": ave_min_dist, "norm": False,
@@ -273,7 +261,6 @@ def process_matrices(arg, n, calphas, ave_min_dist, occ_nb, cp, occ_sb, occ_hb,
     for matrix in matrices:
         # Get matrix data
         data = matrices[matrix]["data"]
-        # miss_list = matrices[matrix]["miss"]
         normalize = matrices[matrix]["norm"]
         precision = matrices[matrix]["prec"]
 
@@ -292,53 +279,3 @@ def process_matrices(arg, n, calphas, ave_min_dist, occ_nb, cp, occ_sb, occ_hb,
     saving_time = round(time.time() - first_timer, 2)
     print(f" ⏱️  Until saving & plotting matrices: {saving_time} s")
     return matrices, matrices_name
-
-#
-# # todo: specify correct diagonal filling behaviour
-# # todo: correct the titles of the graph
-#
-# no_miss = []
-# cp_miss = [i for i, x in enumerate(calphas) if calphas[x] == -1]
-#
-# min_dist_name = geom.get_matrix_name(arg.out_dir, arg.title, "MINDIST")
-# dist_mat = geom.save_matrix(ave_min_dist, n, no_miss, min_dist_name)
-# del ave_min_dist
-# corr.plot_matrix(dist_mat, min_dist_name.replace('.mat', '.png'))
-#
-# nb_name = geom.get_matrix_name(arg.out_dir, arg.title, "NONBOND")
-# nb_mat = geom.save_matrix(occ_nb, n, no_miss, nb_name)
-# del occ_nb
-# corr.plot_matrix(nb_mat, nb_name.replace('.mat', '.png'))
-#
-# cp_name = geom.get_matrix_name(arg.out_dir, arg.title, "COMMPROP")
-# cp_mat = geom.save_matrix(cp, n, cp_miss, cp_name, norm=True, prec=6)
-# del cp
-# corr.plot_matrix(cp_mat, cp_name.replace('.mat', '.png'))
-#
-# sb_name = geom.get_matrix_name(arg.out_dir, arg.title, "SALTBRIDGES")
-# sb_mat = geom.save_matrix(occ_sb, n, no_miss, sb_name)
-# del occ_sb
-# corr.plot_matrix(sb_mat, sb_name.replace('.mat', '.png'))
-#
-# hb_name = geom.get_matrix_name(arg.out_dir, arg.title, "HBONDS")
-# hb_mat = geom.save_matrix(occ_hb, n, no_miss, hb_name)
-# del occ_hb
-# corr.plot_matrix(hb_mat, hb_name.replace('.mat', '.png'))
-#
-# inter_name = geom.get_matrix_name(arg.out_dir, arg.title, "INTERACTIONS")
-# int_mat = geom.save_matrix(occ_int, n, no_miss, inter_name)
-# del occ_int
-# corr.plot_matrix(int_mat, inter_name.replace('.mat', '.png'))
-#
-# mi_name = geom.get_matrix_name(arg.out_dir, arg.title, "MI")
-# mi_mat = geom.save_matrix(mi, n, cp_miss, mi_name)
-# del mi
-# corr.plot_matrix(mi_mat, mi_name.replace('.mat', '.png'))
-#
-# gc_name = geom.get_matrix_name(arg.out_dir, arg.title, "GC")
-# gc_mat = geom.save_matrix(gc, n, cp_miss, gc_name)
-# del gc
-# corr.plot_matrix(gc_mat, gc_name.replace('.mat', '.png'))
-#
-# saving_time = round(time.time() - first_timer, 2)
-# print(f'Until saving & plotting matrices: {saving_time} s')

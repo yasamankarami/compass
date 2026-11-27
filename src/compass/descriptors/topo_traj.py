@@ -2,55 +2,33 @@
 """Manage common operations as well as those related to topo and traj files"""
 import time
 from collections import defaultdict
-from os.path import basename, join
+from os.path import join
 
 import mdtraj as md
 import numpy as np
 from numba import njit
 from numba.typed.typeddict import Dict
 
-'''
-def remap_toppology(topo, mini_traj, out_dir):
+# Residue names of nucleotides (with optional 5'/3' terminal markers)
+DNA_RESNAMES = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
+RNA_RESNAMES = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
+
+
+def select_representative_atoms(topology):
     """
-    Remap the topology of a system to start from residue 1 and chain 'A'
+    Select the atom that represents each residue: CA for amino acids and C5'
+    for nucleotides
 
-    Outputs:
-        topo_pdb_name: the renumbered topology in pdb format
-        remap_name: the mapping between the original and renumbered residues
-        renum_pdb: the renumbered pdb file
+    Args:
+        topology: topology in mdtraj format
+
+    Returns:
+        all_atoms: sorted indices of the representative atoms
     """
-
-    # Save original topology as pdb
-    topo_basename = split(topo)[-1].split('.')[0]
-    topo_pdb_name = join(out_dir, topo_basename + '_orig.pdb')
-    mini_traj.save_pdb(topo_pdb_name)
-
-    # Original info
-    parsed = prd.parsePDB(topo_pdb_name)
-    nums = parsed.getResnums()
-    chains = parsed.getChids()
-    segs = [f'"{x}"' if x in {"", ''} else x for x in parsed.getSegnames()]
-    orig = sorted(set(zip(nums, chains, segs)), key=lambda x: int(x[0]))
-
-    # After-mapping info
-    new_nums = list(range(1, len(orig) + 1))
-    parsed.setChids('A')
-    new_chains = parsed.getChids()
-    new_segs = [f'"{x}"' if x in {"", ''} else x for x in parsed.getSegnames()]
-    renum = sorted(set(zip(new_nums, new_chains, new_segs)),
-                   key=lambda x: int(x[0]))
-
-    # Output the re-mapping
-    remap_name = join(out_dir, topo_basename + '_mapping.txt')
-    with open(remap_name, 'w') as f:
-        for o, r in zip(orig, renum):
-            line = f'{o[0]:>6} {o[1]:>2} {o[2]:>4}  {r[0]:>6} {r[1]:>2} {r[2]:>4}\n'
-            f.write(line)
-
-    # Output renumbered pdb
-    renum_pdb = topo_pdb_name.replace('_orig.pdb', '_renum.pdb')
-    prd.writePDB(renum_pdb, parsed)
-'''
+    ca_atoms = topology.select("name CA")
+    p_atoms = topology.select(
+        f'({DNA_RESNAMES} or {RNA_RESNAMES}) and name "C5\'"')
+    return sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
 
 
 def prepare_datastructures(arg, first_timer):
@@ -74,18 +52,11 @@ def prepare_datastructures(arg, first_timer):
         acceptors: numba Dict of each residue's acceptor indices
         corr_indices: list of indices of atoms to be considered for correlation
     """
-    # Produce mapping files
-    # mapping = Mapping(arg.out_dir)
-    # map_file, renumbered_pdb = mapping.pre_processing(arg.topo)
-    # mapping.post_processing(map_file, renumbered_pdb)
-
     # Load trajectory
     trajs = arg.traj.split()
     mini_traj = next(md.iterload(trajs[0], top=arg.topo, chunk=1))
     full_topo = mini_traj.topology.to_dataframe()[0]
     map_file = join(arg.out_dir, 'mapping_file.txt')
-    # Produce mapping files
-    # remap_toppology(arg.topo, mini_traj, arg.out_dir)
 
     # Indices of residues in the load trajectory and equivalence
     resids_to_atoms, resids_to_noh, internal_equiv = \
@@ -100,10 +71,7 @@ def prepare_datastructures(arg, first_timer):
     oxy, nitro = get_sb_indices(full_topo, atoms_to_resids)
     donors, hydros, acceptors = \
         get_dha_indices(mini_traj, arg.heavies, atoms_to_resids)
-    corr_indices_raw = get_calpha_p_indices(mini_traj, atoms_to_resids,
-                                            map_file=map_file,
-                                            numba=False).keys()
-    corr_indices = list(corr_indices_raw)
+    corr_indices = [calphas[i] for i in range(len(calphas))]
 
     prep_time = round(time.time() - first_timer, 2)
     print(f" 📋 System details: number of trajectories are {len(trajs)}")
@@ -149,14 +117,7 @@ def get_resids_indices(trajectory):
     # Parse the topological information
     df = trajectory.topology.to_dataframe()[0]
 
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+    all_atoms = select_representative_atoms(trajectory.topology)
     res_names = [trajectory.topology.atom(i).residue.name for i in all_atoms]
     unique_res_names = np.unique(res_names)
     # print(unique_res_names)
@@ -194,43 +155,6 @@ def get_resids_indices(trajectory):
     return res_ind_numba, res_ind_noh_numba, babel_dict
 
 
-'''
-def get_resids_indices(trajectory):
-    """
-    Get indices of residues in the load trajectory
-
-    Args:
-        trajectory: trajectory loaded in mdtraj format
-
-    Returns:
-        res_ind_numba: numba Dict of each residue's indices
-        babel_dict: the equivalence between the original resid numbering and
-                    the 0-based used internally
-    """
-    # Parse the topological information
-    df = trajectory.topology.to_dataframe()[0]
-    group_by_index = df.groupby(["chainID", "resSeq", "segmentID"]).indices
-    group_by_index_noh = {}
-    for key in group_by_index:
-        values = group_by_index[key]
-        noh = values[df.loc[values, "element"] != "H"]
-        group_by_index_noh[key] = noh
-
-    babel_dict = {i: x for i, x in enumerate(group_by_index)}
-    babel_dict_noh = {i: x for i, x in enumerate(group_by_index_noh)}
-
-    # Transform to numba-dict
-    res_ind_zero = {i: group_by_index[x] for i, x in enumerate(group_by_index)}
-    res_ind_noh = {i: group_by_index_noh[x] for i, x in
-                   enumerate(group_by_index_noh)}
-
-    res_ind_numba = pydict_to_numbadict(res_ind_zero)
-    res_ind_noh_numba = pydict_to_numbadict(res_ind_noh)
-    return res_ind_numba, res_ind_noh_numba, babel_dict
-
-'''
-
-
 def get_corr_indices(trajectory, map_file):
     """
     Get atomic indices for correlation calculation
@@ -242,15 +166,7 @@ def get_corr_indices(trajectory, map_file):
         all_atoms: indices of all atoms to be considered for correlation
     """
 
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    # all_atoms = (np.concatenate((ca_atoms, p_atoms)))
-    all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+    all_atoms = select_representative_atoms(trajectory.topology)
 
     # Write atom details to the specified map_file
     with open(map_file, 'w') as file:
@@ -264,40 +180,29 @@ def get_corr_indices(trajectory, map_file):
     return np.asarray(all_atoms, dtype=np.int32)
 
 
-def get_calpha_p_indices(trajectory, atoms_to_resids, map_file, numba=True):
+def get_calpha_p_indices(trajectory, atoms_to_resids, map_file):
     """
-    Get atomic indices for C-alpha atoms
+    Get the representative atom (CA / C5') of each residue
 
     Args:
         trajectory: trajectory loaded in mdtraj format
         atoms_to_resids: dict mapping atoms indices to residues indices
-        numba: whether to return a numba dict or a regular dict
+        map_file: path of the mapping file to write
 
     Returns:
-        alphas: indices of C-alpha atoms
+        alphas: numba Dict mapping each residue index to the atom index of
+                its representative atom
     """
-    # Select CA as backbone atoms of the protein
-    ca_atoms = trajectory.topology.select("name CA")
-
-    # Select C5' as backbone atoms of the nucleic acids
-    dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-    rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-    p_atoms = trajectory.topology.select(f'({dna} or {rna}) and name "C5\'"')
-    all_atoms = (np.concatenate((ca_atoms, p_atoms)).astype(int))
-    n_resids = len(all_atoms)
     calphas_p_raw = get_corr_indices(trajectory, map_file)
-    # print(np.shape(calphas_p_raw),n_resids)
-    calphas_p = {i: atoms_to_resids[calphas_p_raw[i]] for i in range(n_resids)}
+    n_resids = len(calphas_p_raw)
 
-    if len(calphas_p) != n_resids:
-        raise ValueError("\nThe number of calphas + P atoms is different from"
-                         " the number of residues")
+    # Residue index -> atom index of its representative atom
+    calphas_p = {int(atoms_to_resids[atom]): int(atom) for atom in calphas_p_raw}
 
-    if numba:
-        alphas = pydict_to_numbadict(calphas_p)
-    else:
-        alphas = calphas_p
-    return alphas
+    if sorted(calphas_p) != list(range(n_resids)):
+        raise ValueError("\nEach residue must have exactly one CA or C5' atom")
+
+    return pydict_to_numbadict(calphas_p)
 
 
 def get_sb_indices(topo_df, atoms_to_resids):
@@ -458,138 +363,3 @@ def to_matrix(one_dim_array, n, nested=False):
 
     matrix += matrix.T
     return matrix
-
-
-class Mapping:
-    # todo: simiplify with prody or another pdb parser as explicit line
-    #  handling in PDB can be tricky even if standard format exists
-    """
-    @Sneha's class for residue renumbering and mapping operations on PDB files.
-    """
-
-    def __init__(self, out_dir):
-        self.out_dir = out_dir
-
-    def pre_processing(self, input_pdb):
-        # todo: handle topology formats others than PDB
-        """
-        Renumbers the residues in a PDB file sequentially from 1, changing all chain identifiers to 'A'.
-        Outputs a renumbered PDB file and a map file that records the original and new residue numbers and chains.
-
-        Parameters:
-        input_pdb (str): Path to the input PDB file.
-        """
-        # Define file paths for the renumbered PDB file and the map file
-        renumbered_pdb_raw = input_pdb.replace(".pdb", "_renumbered.pdb")
-        renumbered_pdb = join(self.out_dir, basename(renumbered_pdb_raw))
-        map_file_raw = input_pdb.replace(".pdb", "_map.txt")
-        map_file = join(self.out_dir, basename(map_file_raw))
-
-        # Open input PDB file for reading, renumbered PDB file and map file for writing
-        with open(input_pdb, "r") as infile, open(renumbered_pdb,
-                                                  "w") as outfile, open(
-            map_file, "w"
-        ) as mapfile:
-            # Initialize variables for residue renumbering and mapping
-            current_residue_number = 0
-            residue_map = {}
-            last_residue_id = None
-
-            # Loop through each line in the input PDB file
-            for line in infile:
-                if line.startswith(("ATOM", "HETATM")):
-                    # Extract chain ID, old residue number, and residue name
-                    chain_id = line[21]
-                    old_residue_number = line[22:26].strip()
-                    res_name = line[17:20].strip()
-                    residue_id = (chain_id, old_residue_number, res_name)
-
-                    # Check if it's a new residue
-                    if residue_id != last_residue_id:
-                        current_residue_number += 1
-                        last_residue_id = residue_id
-                        residue_map[(chain_id, old_residue_number)] = (
-                            current_residue_number,
-                            "A",
-                        )
-
-                    # Write renumbered line with new chain ID 'A'
-                    new_line = (
-                            line[:21]
-                            + "A"
-                            + str(current_residue_number).rjust(4)
-                            + line[26:]
-                    )
-                    outfile.write(new_line)
-                else:
-                    # Write non-ATOM/HETATM lines as they are
-                    outfile.write(line)
-
-            # Write the residue map to the map file
-            for (chain_id, old_number), (
-                    new_number, new_chain) in residue_map.items():
-                mapfile.write(
-                    f"{chain_id} {old_number} {new_chain} {new_number}\n")
-
-        # Print confirmation messages
-        # print(f"Renumbered PDB file saved as: {renumbered_pdb}")
-        # print(f"Residue mapping file saved as: {map_file}")
-        return map_file, renumbered_pdb
-
-    def post_processing(self, map_file, renumbered_pdb):
-        """
-        Restores the original residue numbering and chain identifiers in a renumbered PDB file using the map file.
-
-        Parameters:
-        map_file (str): Path to the map file containing the original and new residue numbers and chains.
-        renumbered_pdb (str): Path to the renumbered PDB file.
-        """
-        # Define file path for the restored PDB file
-        original_pdb = renumbered_pdb.replace("_renumbered.pdb",
-                                              "_restored.pdb")
-
-        # Initialize a dictionary to store the residue mapping information
-        residue_map = {}
-
-        # Read the map file and populate the residue mapping dictionary
-        with open(map_file, "r") as mapfile:
-            for line in mapfile:
-                original_chain, old_number, new_chain, new_number = line.split()
-                residue_map[(new_chain, new_number)] = (
-                    original_chain, old_number)
-
-        # Open renumbered PDB file for reading and restored PDB file for writing
-        with open(renumbered_pdb, "r") as infile, open(original_pdb,
-                                                       "w") as outfile:
-            # Loop through each line in the renumbered PDB file
-            for line in infile:
-                if line.startswith(("ATOM", "HETATM")):
-                    # Extract new chain ID and new residue number
-                    new_chain = line[21]
-                    new_number = line[22:26].strip()
-                    original_chain, old_number = residue_map[
-                        (new_chain, new_number)]
-
-                    # Write restored line with original chain ID and residue number
-                    new_line = (
-                            line[:21] + original_chain + old_number.rjust(
-                        4) + line[26:]
-                    )
-                    outfile.write(new_line)
-                else:
-                    # Write non-ATOM/HETATM lines as they are
-                    outfile.write(line)
-
-        # Print confirmation message
-        # print(f"Restored PDB file saved as: {original_pdb}")
-
-# =============================================================================
-#
-# =============================================================================
-# import mdtraj as md
-# import prody as prd
-#
-# load topology and trajectory
-# topo = '/home/rglez/RoyHub/compass/data/MDs/nucleosome_full_2c/1kx5_dry.pdb'
-# traj = '/home/rglez/RoyHub/compass/data/MDs/nucleosome_full_2c/nuc-prot-trim.dcd'
-# out_dir = '/home/rglez/RoyHub/compass/data/outputs/nucleosome_full_2c'

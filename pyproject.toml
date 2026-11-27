@@ -1,7 +1,61 @@
 [build-system]
-# AVOID CHANGING REQUIRES: IT WILL BE UPDATED BY PYSCAFFOLD!
-requires = ["setuptools>=46.1.0", "setuptools_scm[toml]>=5"]
+requires = ["setuptools>=77", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "compass"
+description = "Communication pathway analysis within protein-nucleic acid complexes from MD simulations"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Roy González Alemán", email = "roy.gonzalez.aleman@gmail.com" },
+    { name = "Sneha Bheemireddy", email = "sbheemireddy@coh.org" },
+    { name = "Yasaman Karami", email = "yasaman.karami@inria.fr" },
+    { name = "Emmanuelle Bignon", email = "emmanuelle.bignon@univ-lorraine.fr" },
+]
+dynamic = ["version"]
+
+requires-python = ">=3.10" #see the compat_matrix.py script in the scripts to see how we got to this dependency ranges
+dependencies = [
+    "biopython>=1.79",
+    "igraph>=0.9.8",
+    "leidenalg>=0.8.10,<0.12.0",
+    "matplotlib>=3.8.4",
+    "mdtraj>=1.10.2",
+    "networkx>=2.6.2",
+    "numba>=0.60.0",
+    "numpy>=1.22.0",
+    "pandas>=2.2.2",
+    "scikit-learn>=1.4.2",
+    "scipy>=1.13.0",
+    "seaborn>=0.12.0",
+]
+
+[project.optional-dependencies]
+testing = ["pytest==8.3.3"]
+# For scripts/compat_matrix.py only. uv supplies the interpreters the version
+# matrix needs and shares one wheel cache across environments; the script falls
+# back to venv and pip without it, limited to the interpreters already present.
+dev = ["pytest==8.3.3", "uv>=0.5", "packaging>=23"]
+
+[project.urls]
+Source = "https://github.com/yasamankarami/compass"
+Paper = "https://doi.org/10.1101/2025.02.14.638259"
+
+[project.scripts]
+compass = "compass.runner:runner"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "--verbose"
+markers = [
+    "version_independent: checks compass's own logic, not the dependency versions; scripts/compat_matrix.py skips it",
+]
+norecursedirs = ["dist", "build", ".tox"]
+testpaths = ["tests"]
 
 [tool.setuptools_scm]
 # For smarter version schemes and other configuration options,

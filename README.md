@@ -28,7 +28,7 @@ As a command-line tool, **compass** requires only the path to a well-structured 
 For comprehensive documentation and tutorials, visit [the wiki](../../wiki).
 
 ## Contributing
-If you are interested in contributing to the project, please review the guidelines in the [CONTRIBUTING.rst](CONTRIBUTING.rst) file.
+To report a bug or propose a change, open an issue on the repository.
 
 
 ## License

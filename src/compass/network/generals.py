@@ -27,8 +27,11 @@ def process_graphs(param_space, distance_cutoffs):
         adjacency_file=param_space.adjacency_file,
         distance_cutoffs=distance_cutoffs
     )
-    atom_mapping, _ = graph_constructor.reader.atom_mapping(
-        param_space.pdb_file_path)
+    # Label the nodes from the topology the descriptors read, not from the
+    # PDB written for PyMOL: writing it cuts residue names to three letters,
+    # and some come back as another residue (NMET as the NME cap, whose CA is
+    # renamed), which shifts every label after them
+    atom_mapping, _ = graph_constructor.reader.atom_mapping(param_space.topo)
 
     # Iterate over each distance cutoff to build and process the graph
     for distance_cutoff in graph_constructor.distance_cutoffs:
@@ -124,13 +127,14 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
             visualizer = PyMOLVisualizer(pdb_file=pdb_file,
                                          atom_mapping=atom_mapping,
                                          graph=graph)
-            prefix = filename.replace('.json', '')
-            alt_paths_file = os.path.join(results_dir,
-                                          f"{prefix}_alt_paths.txt")
+            # One pair of files per source and target, e.g. _alt_paths_29A_427A
+            pair = "_".join(residue.replace(":", "").replace(" ", "")
+                            for residue in (source_res, target_res))
+            prefix = filename.replace('.json', '') + f"_alt_paths_{pair}"
+            alt_paths_file = os.path.join(results_dir, f"{prefix}.txt")
             network_parameters.find_alternative_paths(source_res, target_res,
                                                       alt_paths_file)
-            output_pml_file = os.path.join(results_dir,
-                                           f"{prefix}_alt_paths.pml")
+            output_pml_file = os.path.join(results_dir, f"{prefix}.pml")
             if os.path.exists(alt_paths_file):
                 visualizer.write_pml_script_for_alternative_paths(
                     alt_paths_file, output_pml_file)
@@ -139,13 +143,15 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
 
 def process_graph_files_for_communities_and_cliques(results_dir,
                                                     dist_cutoff_graph,
-                                                    dist_cutoff_clique):
+                                                    dist_cutoff_clique,
+                                                    seed=None):
     """
     Processes graph files in the specified directory to detect communities and cliques.
 
     Args:
         results_dir (str): Directory containing the graph files.
         method (str): Community detection method ('leiden' or 'girvan').
+        seed (int, optional): Seed for the Leiden community detection.
     """
     start_time = time.time()  # Record the start time
 
@@ -163,7 +169,7 @@ def process_graph_files_for_communities_and_cliques(results_dir,
             # Define output file names based on the JSON file prefix
             prefix = filename.replace('.json', '')
             # Detect communities based on selected method
-            communities_leiden, modularity_leiden = community_detector.detect_communities_leiden()
+            communities_leiden, modularity_leiden = community_detector.detect_communities_leiden(seed=seed)
             communities_file = os.path.join(results_dir,
                                             f"{prefix}_communities_leiden.txt")
             community_detector.save_communities_to_file(communities_leiden,
@@ -189,12 +195,15 @@ def process_graph_files_for_communities_and_cliques(results_dir,
 
 
 def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
-                           dist_cutoff_clique):
+                           dist_cutoff_clique, communities_seed=None,
+                           cliques_seed=None):
     """
     Generates PyMOL scripts based on the provided graph and file results.
 
     Args:
         results_dir (str): Directory containing result files and JSON graph files.
+        communities_seed (int, optional): Seed for the random community colors.
+        cliques_seed (int, optional): Seed for the random clique colors.
     """
     for filename in os.listdir(results_dir):
         if filename.endswith('.json') and filename.startswith(
@@ -232,7 +241,8 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
             # Generate PyMOL scripts
             if os.path.exists(communities_file):
                 visualizer.communities_pml(communities_file,
-                                           output_pml_communities)
+                                           output_pml_communities,
+                                           seed=communities_seed)
 
             if os.path.exists(centrality_file) and os.path.exists(
                     edge_betweenness_file):
@@ -267,6 +277,7 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                               f"{prefix}_cliques.pml")
             # print("started writing pml for cliques")
             if os.path.exists(cliques_file):
-                visualizer.cliques_pml(cliques_file, output_pml_cliques)
+                visualizer.cliques_pml(cliques_file, output_pml_cliques,
+                                       seed=cliques_seed)
 
             print(f" 🖥️  PyMOL scripts generated.")

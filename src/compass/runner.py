@@ -4,23 +4,41 @@ Run the computation of descriptors
 """
 
 # %%
+import argparse
 import os
 import time
 from os.path import join
 from resource import getrusage as resource_usage, RUSAGE_SELF
 from time import time as timestamp
-import sys
 import mdtraj as md
 
+import compass
 import compass.descriptors.config as cfg
 import compass.descriptors.geometry as geom
 import compass.descriptors.main as mm
 import compass.descriptors.pca as pca
 import compass.descriptors.topo_traj as tt
 import compass.network.generals as gn
+from compass.utils import derive_seed, write_provenance
 
 
-# todo: testing access
+def parse_cli():
+    """
+    Parse the command line
+
+    Returns:
+        cli: namespace with the path to the configuration file
+    """
+    parser = argparse.ArgumentParser(
+        prog="compass",
+        description="Communication pathway analysis within protein-nucleic "
+                    "acid complexes from MD simulations")
+    parser.add_argument("config", help="path to the configuration file")
+    parser.add_argument("--version", action="version",
+                        version=f"compass {compass.__version__}")
+    return parser.parse_args()
+
+
 def runner():
     """
     Entry point for running the compass workflow
@@ -30,12 +48,15 @@ def runner():
     # =========================================================================
     start_time, start_resources = timestamp(), resource_usage(RUSAGE_SELF)
     first_timer = time.time()
-    # Parse configuration file
-    if len(sys.argv) != 2:
-        raise ValueError(
-            '\ncompass syntax is: compass path-to-config-file')
-    config_path = sys.argv[1]
+    # Parse command line and configuration file
+    config_path = parse_cli().config
     arg, dict_arg = cfg.parse_params(config_path)
+
+    # Derive one seed per stochastic step and record how this run was made
+    seeds = {step: derive_seed(arg.seed, step) for step in
+             ("pca", "leiden", "pymol_communities", "pymol_cliques")}
+    write_provenance(arg, dict_arg, config_path, seeds,
+                     join(arg.out_dir, "provenance.json"))
 
     # Prepare data structures
     (mini_traj, trajs, resids_to_atoms, resids_to_noh, calphas, oxy, nitro,
@@ -57,14 +78,15 @@ def runner():
     # =========================================================================
     n = len(resids_to_atoms)
     matrices, matrices_names = geom.process_matrices(
-        arg, n, calphas, ave_min_dist, occ_nb, cp, occ_sb, occ_hb, occ_int, mi,
+        arg, n, ave_min_dist, occ_nb, cp, occ_sb, occ_hb, occ_int, mi,
         gc, first_timer)
 
     # =========================================================================
     # 4. Perform PCA & generate adjacency matrix from PCA results
     # =========================================================================
     # Select the matrices to be used in the PCA
-    adj_name = pca.run_pca(arg, matrices, n, first_timer)
+    adj_name = pca.run_pca(arg, matrices, n, first_timer,
+                           seed=seeds["pca"])
 
     # =========================================================================
     # 5. Perform network analyses
@@ -72,17 +94,24 @@ def runner():
     # Construct graphs
     arg.adjacency_file = adj_name
     arg.min_dist_matrix_file = matrices_names["MINDIST"]
-    arg.network_dir = join(dict_arg["generals"]["output_dir"], 'network')
+    arg.network_dir = join(arg.out_dir, 'network')
     os.makedirs(arg.network_dir, exist_ok=True)
     dist_cutoffs = [dict_arg["distance cutoffs"]["Graph"],
                     dict_arg["distance cutoffs"]["Cliques"]]
 
-    # Create a PDB for the network visualization
-    dirname, filename = os.path.split(arg.topo)
-    pdb_name = join(dirname, f'{filename.split(".")[0]}_internal.pdb')
-    parsed = next(md.iterload(arg.traj, top=arg.topo, chunk=1))
-    parsed.save_pdb(pdb_name)
-    arg.pdb_file_path = pdb_name
+    # The structure for the visualizations: a PDB topology as it is, as in the
+    # paper's runs, so its names and atom order are the user's own. A frame of
+    # a trajectory that lists the atoms in another order than the topology
+    # mixes them up within each residue, and PyMOL then finds no secondary
+    # structure. Other topologies get the first frame of the first trajectory.
+    if os.path.splitext(arg.topo)[1].lower() == '.pdb':
+        arg.pdb_file_path = arg.topo
+    else:
+        dirname, filename = os.path.split(arg.topo)
+        pdb_name = join(dirname, f'{filename.split(".")[0]}_internal.pdb')
+        parsed = md.load_frame(arg.traj.split()[0], 0, top=arg.topo)
+        parsed.save_pdb(pdb_name)
+        arg.pdb_file_path = pdb_name
 
     gn.process_graphs(arg, dist_cutoffs)
     graph_time = round(time.time() - first_timer, 2)
@@ -96,24 +125,29 @@ def runner():
     # Compute communities and cliques
     gn.process_graph_files_for_communities_and_cliques(arg.network_dir,
                                                        dist_cutoffs[0],
-                                                       dist_cutoffs[1])
+                                                       dist_cutoffs[1],
+                                                       seed=seeds["leiden"])
     clique_time = round(time.time() - first_timer, 2)
     print(f' ⏳  Until communities and cliques detection: {clique_time} s')
 
     # =========================================================================
     # 6. Generate PyMOL scripts
     # =========================================================================
-    gn.generate_pymol_scripts(arg.network_dir, arg.pdb_file_path,
-                              dist_cutoffs[0], dist_cutoffs[1])
+    gn.generate_pymol_scripts(
+        arg.network_dir, arg.pdb_file_path, dist_cutoffs[0], dist_cutoffs[1],
+        communities_seed=seeds["pymol_communities"],
+        cliques_seed=seeds["pymol_cliques"])
     if dict_arg["paths"]["find_path"] == 'True':
-        source_residues = dict_arg["paths"]["sources"].split(",")
-        target_residues = dict_arg["paths"]["targets"].split(",")
+        # Every source with every target, each pair once
+        source_residues, target_residues = (
+            list(dict.fromkeys(residue.strip() for residue in
+                               dict_arg["paths"][key].split(",")))
+            for key in ("sources", "targets"))
 
         for source_residue in source_residues:
             for target_residue in target_residues:
                 gn.find_paths(arg.pdb_file_path, arg.network_dir,
-                              dist_cutoffs[0], source_residue.strip(),
-                              target_residue.strip())
+                              dist_cutoffs[0], source_residue, target_residue)
 
     end_resources, end_time = resource_usage(RUSAGE_SELF), timestamp()
     real_time = end_time - start_time

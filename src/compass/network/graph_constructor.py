@@ -50,6 +50,13 @@ class GraphConstructor:
 
         G = nx.Graph()
         num_nodes = len(min_dist_matrix)
+        # Node i is labelled with the i-th representative atom, so a missing
+        # or extra one would shift every label after it without any error
+        if len(atom_mapping) != num_nodes:
+            raise ValueError(
+                f"The matrices have {num_nodes} residues but the topology has "
+                f"{len(atom_mapping)} representative atoms (CA or C5'), so "
+                f"the residue labels would not match the nodes")
 
         for i in range(num_nodes):
             G.add_node(i)
@@ -71,8 +78,14 @@ class GraphConstructor:
             atom_mapping (dict): The atom mapping to save.
             output_file (str): Path to the output JSON file.
         """
+        # Keep the edges under "links" whatever the networkx version: 3.6 made
+        # "edges" the default, and before 3.4 there is no argument to choose
+        try:
+            graph = nx.readwrite.json_graph.node_link_data(G, edges="links")
+        except TypeError:
+            graph = nx.readwrite.json_graph.node_link_data(G)
         data = {
-            'graph': nx.readwrite.json_graph.node_link_data(G),
+            'graph': graph,
             'atom_mapping': atom_mapping
         }
         with open(output_file, 'w') as f:
@@ -129,30 +142,3 @@ class GraphConstructor:
                         [(list(largest_component)[0], list(component)[0])]
                     )
         return G
-
-    def write_selected_atoms_to_pdb(self, input_pdb_file, output_pdb_file):
-        """
-        Write selected atoms to a new PDB file based on atom mapping.
-
-        Args:
-            input_pdb_file (str): Path to the input PDB file.
-            output_pdb_file (str): Path to the output PDB file.
-        """
-        # Get atom mapping from the ReadFiles class
-        atom_mapping, _ = self.reader.atom_mapping(input_pdb_file)
-
-        with open(input_pdb_file, 'r') as infile, open(output_pdb_file,
-                                                       'w') as outfile:
-            for line in infile:
-                if line.startswith("ATOM") or line.startswith("HETATM"):
-                    chain_id = line[21].strip()
-                    res_num = int(line[22:26].strip())
-                    atom_name = line[12:16].strip()
-
-                    # Check if this atom should be included based on atom mapping
-                    for index, (
-                    res_name, a_name, r_num, c_id) in atom_mapping.items():
-                        if res_num == r_num and chain_id == c_id and atom_name == a_name:
-                            outfile.write(line)
-                            break
-        print(f"Selected atoms written to {output_pdb_file}")

@@ -32,37 +32,34 @@ def reshape_matrices(matrices):
     return data
 
 
-def perform_pca(data):
+def perform_pca(data, seed=None):
     """
     Perform PCA on the data
 
     Args:
         data: Data to perform PCA on
+        seed: Seed for sklearn's randomized SVD solver
 
     Returns:
         pca_result: PCA result
     """
-    pca = PCA(n_components=2)
-    # concatenated_data = np.concatenate(data, axis=0)
-    # scaler = StandardScaler()
-    # standardized_data = scaler.fit_transform(data)
-    # pca_result = pca.fit_transform(data)
+    pca = PCA(n_components=2, random_state=seed)
     pca_result = pca.fit_transform(data)
-    # print(pca_result)
     return pca_result
 
 
 @njit(parallel=True)
-def calc_chunk_distances(chunk_i, chunk_j, threshold):
+def calc_chunk_distances(chunk_i, chunk_j):
     """
-    Calculate the distances between two chunks of data where:
-    - Distant points get larger values
-    - Points below threshold get 0
+    Calculate the distances between two chunks of data.
+
+    Every distance is kept as it is. Distances up to 0.3 used to be set to 0,
+    which gave those residue pairs a coupling of exactly 1 and a path cost of
+    nothing; shortest paths and betweenness then went through them first.
 
     Args:
         chunk_i: data of the first chunk
         chunk_j: data of the second chunk
-        threshold: minimum threshold for distance to be considered
 
     Returns:
         distances: matrix of distances between chunks where larger values
@@ -72,22 +69,17 @@ def calc_chunk_distances(chunk_i, chunk_j, threshold):
     distances = np.zeros((m, n))
     for x in prange(m):
         for y in prange(n):
-            dist = np.linalg.norm(chunk_i[x] - chunk_j[y])
-            # Only store distances above threshold
-            # This ensures distant points get larger values
-            if dist > threshold:
-                distances[x, y] = dist
+            distances[x, y] = np.linalg.norm(chunk_i[x] - chunk_j[y])
     return distances
 
 
-def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
+def calc_adjacency_matrix(pca_result, chunk_size=100):
     """
     Compute the adjacency matrix from the PCA results.
     Larger values indicate greater distances between points.
 
     Args:
         pca_result: PCA result
-        threshold: minimum threshold for considering points as connected
         chunk_size: chunk size for parallel processing
 
     Returns:
@@ -104,7 +96,7 @@ def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
             chunk_i = pca_result[i:end_i]
             chunk_j = pca_result[j:end_j]
 
-            distances = calc_chunk_distances(chunk_i, chunk_j, threshold)
+            distances = calc_chunk_distances(chunk_i, chunk_j)
 
             # Fill the symmetric matrix
             for x in range(distances.shape[0]):
@@ -116,7 +108,7 @@ def calc_adjacency_matrix(pca_result, threshold=0.3, chunk_size=100):
     return adjacency_matrix
 
 
-def run_pca(arg, matrices, n, first_timer):
+def run_pca(arg, matrices, n, first_timer, seed=None):
     """
     Perform PCA on the selected matrices
 
@@ -125,28 +117,19 @@ def run_pca(arg, matrices, n, first_timer):
         matrices: list of matrices to be used in the PCA
         n: number of residues
         first_timer: initial time for time tracking
+        seed: seed for the PCA solver
     """
     # Select the matrices to be used in the PCA
     gc_mat = matrices["GC"]["data"]
     int_mat = matrices["INTERACTIONS"]["data"]
     cp_mat = matrices["COMMPROP"]["data"]
-    dist_mat = matrices["MINDIST"]["data"]
     matrices = [gc_mat, int_mat, cp_mat]
 
     data = reshape_matrices(matrices)
     del matrices
-    '''
-    #checking the inverse of cp
-    print("started plotting cp")
-    sns.heatmap(cp_mat, cmap='viridis', cbar=True)
-    plt.title('Heatmap of cp_mat')
 
-    # Show the plot
-    plt.tight_layout()
-    plt.savefig("plot_cp.png")
-    '''
     # Perform PCA & generate adjacency matrix
-    pca_result = perform_pca(data)
+    pca_result = perform_pca(data, seed=seed)
     del data
     adj_mat_raw = calc_adjacency_matrix(pca_result)
     adj_mat = adj_mat_raw.toarray()
@@ -160,12 +143,3 @@ def run_pca(arg, matrices, n, first_timer):
     pca_time = round(time.time() - first_timer, 2)
     print(f" ⏱️  Until PCA & Adjacency matrix computing: {pca_time} s")
     return adj_name
-
-# =============================================================================
-# Debugging area
-# =============================================================================
-# matrices = []
-# data = reshape_matrices(matrices)
-# del matrices
-# pca_result = perform_pca(data)
-# adjacency_matrix = calc_adjacency_matrix(pca_result)

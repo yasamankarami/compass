@@ -38,13 +38,10 @@ junit*.xml
 coverage.xml
 .pytest_cache/
 
-# Build and docs folder/files
+# Build folder/files
 build/*
 dist/*
 sdist/*
-docs/api/*
-docs/_rst/*
-docs/_build/*
 cover/*
 MANIFEST
 
@@ -54,3 +51,6 @@ MANIFEST
 .python-version
 !example/*
 example/sample_output/network/graph_cutoff_5_shortest_paths.txt
+
+# Personal task list
+TODO.md

@@ -15,6 +15,17 @@ allowed_params = {
     "paths": {"find_path", "sources", "targets"}
 }
 
+# optional keys
+optional_params = {
+    "generals": {"seed"},
+}
+
+# Master seed used when the config omits one; per-step seeds are derived from
+# it with compass.utils.derive_seed. This is done for future proofing and
+# reproducibility, as the underlying libraries may change their random number
+# generation behavior.
+default_seed = 42
+
 allowed_heavies = {"S", "N", "O"}
 
 
@@ -62,14 +73,15 @@ def check_config(config_obj):
     # Check keys
     config_dict = {}
     for section in allowed_params:
-        allowed_keys = allowed_params[section]
-        read_keys = config_obj[section]
-        same_keys = set(read_keys) == allowed_keys
-        if not same_keys:
+        required_keys = allowed_params[section]
+        optional_keys = optional_params.get(section, set())
+        allowed_keys = required_keys | optional_keys
+        read_keys = set(config_obj[section])
+        if not required_keys <= read_keys <= allowed_keys:
             raise ValueError(
                 f"\nIncongruence in the number or naming of"
-                f" declared keys. Only the following are "
-                f"supported for section [{section}]: {allowed_keys}"
+                f" declared keys. Section [{section}] requires "
+                f"{required_keys} and optionally accepts {optional_keys}"
             )
 
         # Update config
@@ -102,6 +114,7 @@ def parse_params(config_path):
     param_space.topo = normpath(join(root_dir, topology))
     param_space.n_cores = int(param_dict["generals"]["n_cores"])
     param_space.title = param_dict["generals"]["job_name"]
+    param_space.seed = int(param_dict["generals"].get("seed", default_seed))
 
     # Descriptor params
     param_space.nb_cut = float(param_dict["non_bond"]["non_bond_cut"])

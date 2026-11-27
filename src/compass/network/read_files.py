@@ -5,6 +5,8 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 
+from compass.descriptors.topo_traj import select_representative_atoms
+
 
 class ReadFiles:
     """
@@ -25,23 +27,18 @@ class ReadFiles:
 
     def atom_mapping(self, file_path):
         """
-        Extracts CA atoms for amino acids and P or O5' atoms for nucleic acids from a topology.
+        Extracts the representative atoms (CA for amino acids, C5' for nucleotides) from a topology.
 
         Returns:
             tuple: A tuple containing:
                 - atom_mapping (dict): Mapping of atom indices to atom information.
                 - atoms (list): List of atom tuples (residue name, atom name, residue id, chain id).
         """
-        # Load the PDB file using MDTraj
-        trajectory = md.load(file_path)
-        topology = trajectory.topology
+        # Read the way the descriptors do (md.iterload's top=), which also
+        # takes topology formats without coordinates
+        topology = md.load_topology(file_path)
 
-        ca_atoms = trajectory.topology.select('name CA')
-        dna = "(resname =~ '(5|3)?D([ATGC]){1}(3|5)?$')"
-        rna = "(resname =~ '(3|5)?R?([AUGC]){1}(3|5)?$')"
-        p_atoms = trajectory.topology.select(
-            f'({dna} or {rna}) and name "C5\'"')
-        all_atoms = sorted(np.concatenate((ca_atoms, p_atoms)).astype(int))
+        all_atoms = select_representative_atoms(topology)
 
         atom_mapping = {}  # Maps node index to atom information
         atoms = []
@@ -76,22 +73,6 @@ class ReadFiles:
         print(f" 🕸️  Graph network construction is complete.")
         return atom_mapping, atoms
 
-    def parse_mapping(atom_mapping):
-        """
-        Parses atom mapping to extract residues information.
-
-        Args:
-            atom_mapping (dict): A dictionary mapping atom indices to atom information.
-
-        Returns:
-            list: A list of tuples (chain_id, res_num, atom_name).
-        """
-        residues = []
-        for index, (
-        res_name, atom_name, res_num, chain_id) in atom_mapping.items():
-            residues.append((chain_id, res_num, atom_name))
-        return residues
-
     def load_graph_and_mapping(self, input_file):
         """
         Loads the graph and atom mapping from a JSON file.
@@ -107,7 +88,12 @@ class ReadFiles:
         with open(input_file, 'r') as f:
             data = json.load(f)
 
-        G = nx.readwrite.json_graph.node_link_graph(data['graph'])
+        # The edges are under "links" (see save_graph_and_mapping)
+        try:
+            G = nx.readwrite.json_graph.node_link_graph(data['graph'],
+                                                        edges="links")
+        except TypeError:
+            G = nx.readwrite.json_graph.node_link_graph(data['graph'])
         atom_mapping = data['atom_mapping']
         return G, atom_mapping
 

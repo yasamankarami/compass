@@ -1,9 +1,80 @@
+import os
 import random
 import re
 
 from Bio import PDB
 
 from compass.network.read_files import ReadFiles
+
+# Colours given to the paths in turn, distinct from each other and from the
+# white background
+PATH_COLORS = ["skyblue", "orange", "forest", "magenta", "yelloworange",
+               "teal", "salmon", "purple", "olive", "slate", "brown",
+               "hotpink"]
+
+
+# Radius in angstrom of a top-path step per unit of line thickness, which
+# runs from 1 to 11 with the step's edge betweenness
+TOP_PATH_RADIUS = 0.12
+
+# Draws a top path's steps in PyMOL as dark grey cylinders, in one object:
+# _compass_path_steps(name, [(chain1, resi1, chain2, resi2, radius), ...])
+TOP_PATHS_PYTHON = """python
+from pymol.cgo import CYLINDER
+_compass_xyz = {}
+cmd.iterate_state(1, '_top_paths_atoms',
+                  '_compass_xyz[(chain.strip(), resi)] = (x, y, z)',
+                  space={'_compass_xyz': _compass_xyz})
+def _compass_path_steps(name, steps):
+    cgo = []
+    for chain1, resi1, chain2, resi2, radius in steps:
+        cgo += [CYLINDER, *_compass_xyz[(chain1, resi1)],
+                *_compass_xyz[(chain2, resi2)], radius,
+                0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    cmd.load_cgo(cgo, name)
+# Switch the path groups themselves off or on, not their members: a group
+# remembers which members were on, so `disable path_*` would leave every path
+# empty, and switching top_paths off would bring back all paths at the next click
+def _compass_switch_paths(on):
+    import re
+    for name in cmd.get_names('all'):
+        if re.fullmatch(r'path_\\d+', name):
+            (cmd.enable if on else cmd.disable)(name)
+cmd.extend('hide_paths', lambda: _compass_switch_paths(False))
+cmd.extend('show_paths', lambda: _compass_switch_paths(True))
+python end
+"""
+
+# How to look at one top path at a time, printed when the script has run
+TOP_PATHS_HELP = (
+    "/print('\\nTop paths: one group per path, path_1, path_2, ... in the "
+    "order of the top-paths file. To see one path at a time, type: "
+    "hide_paths  then click a path in the panel. "
+    "To see them all again, type: show_paths\\n')\n")
+
+def residue_selection(res_num, chain_id, atom_name=None):
+    """
+    PyMOL selection of a residue's representative atom.
+
+    A blank chain is written as chain '': PyMOL reads `resi 1 and chain  and
+    name CA` as the CA of every residue, not of residue 1.
+
+    Args:
+        res_num: Residue number.
+        chain_id (str): Chain identifier, possibly blank.
+        atom_name (str): Atom to select; CA or C5' if None.
+
+    Returns:
+        str: The selection, in parentheses.
+    """
+    chain = str(chain_id).strip() or "''"
+    atom = f"name {atom_name}" if atom_name else "(name CA or name C5')"
+    return f"(chain {chain} and resi {res_num} and {atom})"
+
+
+def residue_label(res_num, chain_id):
+    """A residue in a PyMOL object name: chain and number, e.g. A38"""
+    return f"{str(chain_id).strip()}{res_num}"
 
 
 class PyMOLVisualizer:
@@ -52,13 +123,14 @@ class PyMOLVisualizer:
 
         return communities
 
-    def communities_pml(self, communities_file, output_pml_file):
+    def communities_pml(self, communities_file, output_pml_file, seed=None):
         """
         Generates a PyMOL script to visualize communities.
 
         Args:
             communities_file (str): Path to the file containing communities.
             output_pml_file (str): Path to the output PyMOL script file.
+            seed (int, optional): Seed for the random community colors.
         """
         # Parse the communities file
         communities = self.parse_communities_file(communities_file)
@@ -81,9 +153,11 @@ class PyMOLVisualizer:
             [0.5, 0.5, 0.0],  # Olive
         ]
 
+        rng = random.Random(seed)
+
         def generate_random_color():
             """Generate a random color in RGB format."""
-            return [random.random(), random.random(), random.random()]
+            return [rng.random(), rng.random(), rng.random()]
 
         # Assign colors to communities
         community_colors = {}
@@ -95,7 +169,7 @@ class PyMOLVisualizer:
 
         with open(output_pml_file, 'w') as f:
             # Write the command to load the structure
-            f.write(f"load {self.pdb_file} \n")
+            f.write(self._load_command())
 
             # Define colors for each community
             for community, color in community_colors.items():
@@ -145,7 +219,7 @@ class PyMOLVisualizer:
 
         return cliques
 
-    def cliques_pml(self, cliques_file, output_pml):
+    def cliques_pml(self, cliques_file, output_pml, seed=None):
         """
         Generates a PyMOL script to visualize cliques.
 
@@ -154,6 +228,7 @@ class PyMOLVisualizer:
             cliques_file (str): A file mapping nodes to their clique index.
             edge_betweenness_file (str): Path to the file containing edge betweenness values.
             output_pml (str): Path to the output PyMOL script file.
+            seed (int, optional): Seed for the random clique colors.
         """
         # Parse the cliques file
         cliques = self.parse_cliques_file(cliques_file)
@@ -161,13 +236,14 @@ class PyMOLVisualizer:
         structure = parser.get_structure('structure', self.pdb_file)
 
         # Assign a unique color to each clique and generate PyMOL commands
+        rng = random.Random(seed)
         with open(output_pml, 'w') as f:
-            f.write(f"load {self.pdb_file}\n")
+            f.write(self._load_command())
             f.write("show cartoon\n")
             f.write("set cartoon_color, grey90\n")
 
             for i, (clique, nodes) in enumerate(cliques.items(), start=1):
-                color = [random.random(), random.random(), random.random()]
+                color = [rng.random(), rng.random(), rng.random()]
                 f.write(
                     f"set_color clique_{i}, [{', '.join(map(str, color))}]\n")
                 # Create a selection for this clique
@@ -211,7 +287,7 @@ class PyMOLVisualizer:
 
         # Write initial structure loading and visualization commands
         for file in output_files.values():
-            file.write(f"load {self.pdb_file}\n")
+            file.write(self._load_command())
             file.write(f"show_as cartoon, structure\n")
             file.write(f"set cartoon_transparency, 0.6\n")
 
@@ -292,7 +368,7 @@ class PyMOLVisualizer:
 
             # Generate the PyMOL script
             with open(output_pml_file, 'w') as f:
-                f.write(f"load {pdb_file}\n")
+                f.write(self._load_command(pdb_file))
                 f.write("set cartoon_color, grey90\n")
 
                 # Define a color for the spheres
@@ -330,8 +406,7 @@ class PyMOLVisualizer:
             output_pml_file (str): Path to the output PyMOL script file.
         """
         with open(output_pml_file, 'w') as f:
-            f.write(
-                f"load {self.pdb_file}\n")  # Ensure you replace `pdb_file` with your actual PDB file path
+            f.write(self._load_command())
             f.write("set cartoon_color, grey90\n")
             # Define color and background
             f.write("set_color black, [0.0, 0.0, 0.0]\n")
@@ -354,127 +429,179 @@ class PyMOLVisualizer:
 
     # def read_edge_betweenness_file(edge_betweenness_file):
 
+    def _structure_name(self, pdb_file=None):
+        """Name of the PyMOL object the structure is loaded into"""
+        name = os.path.splitext(os.path.basename(pdb_file or self.pdb_file))[0]
+        return re.sub(r"\W", "_", name)
+
+    def _load_command(self, pdb_file=None):
+        """
+        PyMOL command loading the structure from the script's own folder.
+
+        The scripts are written next to a copy of the PDB, but PyMOL resolves a
+        relative path against its current folder, so a script opened from
+        anywhere else (dragged in, File > Open) loaded nothing. While a script
+        runs, PyMOL keeps its path in cmd._pymol.__script__; without it this
+        falls back to the current folder.
+        """
+        pdb_file = pdb_file or self.pdb_file
+        return ("/import os; cmd.load(os.path.join(os.path.dirname("
+                "getattr(cmd._pymol, '__script__', '')), "
+                f"'{os.path.basename(pdb_file)}'), "
+                f"'{self._structure_name(pdb_file)}')\n")
+
+    def _write_path_groups(self, f, paths, parent=None):
+        """
+        Writes each path as one PyMOL group, path_1, path_2, ...: its residues
+        as spheres in one object and its steps as dashes in another, both in
+        the path's own colour.
+
+        Args:
+            f: The open PyMOL script.
+            paths (list): Paths as lists of (res_num, chain_id, atom_name)
+                tuples, atom_name None for CA or C5'.
+            parent (str): Group to gather the paths in, if any.
+        """
+        structure = self._structure_name()
+        for i, path in enumerate(paths, start=1):
+            name = f"path_{i}"
+            color = PATH_COLORS[(i - 1) % len(PATH_COLORS)]
+            residues = " or ".join(residue_selection(*node) for node in path)
+            # Only from the loaded structure: the objects of earlier paths
+            # hold copies of the same atoms
+            f.write(f"create {name}_residues, {structure} and ({residues})\n")
+            f.write(f"hide everything, {name}_residues\n")
+            f.write(f"show spheres, {name}_residues\n")
+            f.write(f"color {color}, {name}_residues\n")
+            # Distances given the same name all go into the same object
+            for node1, node2 in zip(path, path[1:]):
+                f.write(f"distance {name}_edges, "
+                        f"{structure} and {residue_selection(*node1)}, "
+                        f"{structure} and {residue_selection(*node2)}\n")
+            f.write(f"set dash_color, {color}, {name}_edges\n")
+            f.write(f"group {name}, {name}_residues {name}_edges\n")
+            if parent:
+                f.write(f"group {parent}, {name}\n")
+        if parent:
+            f.write(f"group {parent}, action=close\n")
+
     def write_pml_script_for_top_shortest_paths(self, top_50_file,
                                                 edge_betweenness_file,
                                                 output_pml_file):
         """
-        Generates a PyMOL script to draw lines connecting consecutive residues in the top shortest paths.
-        Edge thickness is based on edge betweenness values.
+        Generates a PyMOL script showing the top shortest paths as one closed
+        group, top_paths, holding one group per path, path_1, path_2, ... in
+        the order of the paths file, so each path can be shown on its own:
+        each step of the path a line whose thickness follows its edge
+        betweenness, and the path's residues as spheres.
 
         Args:
-            top_50_file (str): Path to the file containing top shortest paths and mapped residues.
-            edge_betweenness_file (str): Path to the file containing edge betweenness values.
+            top_50_file (str): The top shortest paths, as written by
+                NetworkParameters.write_top_50_shortest_paths_with_mapping.
+            edge_betweenness_file (str): The edges and their betweenness, as
+                written by NetworkParameters.save_edge_betweenness.
             output_pml_file (str): Path to the output PyMOL script file.
         """
         try:
-            # Read edge betweenness data
             betweenness_df = ReadFiles.read_edge_betweenness_from_file(
                 edge_betweenness_file)
             max_betweenness = betweenness_df['Betweenness'].max()
         except Exception as e:
             print(f"Error reading edge betweenness file: {e}")
             return
+        # Betweenness of each edge, by residue number and chain, either way
+        # round; matching on numbers alone mixes up chains that repeat them
+        betweenness = {}
+        for row in betweenness_df.itertuples():
+            node1 = (row.Res1, str(row.Chain1).strip())
+            node2 = (row.Res2, str(row.Chain2).strip())
+            betweenness[(node1, node2)] = row.Betweenness
+            betweenness[(node2, node1)] = row.Betweenness
 
         # Parse paths from the input file
         paths = []
         try:
             with open(top_50_file, 'r') as f:
                 for line in f:
-                    if 'Path = [' in line:
-                        match = re.search(r'Path = \[(.*?)\]', line)
-                        if match:
-                            path_str = match.group(1).strip()
-                            path = [int(node.strip()) for node in
-                                    path_str.split('->')]
-                            paths.append(path)
+                    match = re.search(r'Path = \[(.*?)\]', line)
+                    if match:
+                        paths.append([int(node) for node in
+                                      match.group(1).split('->')])
         except Exception as e:
             print(f"Error reading top shortest paths file: {e}")
             return
 
+        # Each path as its residues and its steps, with each step's radius
+        top_paths = []
+        for path in paths:
+            try:
+                residues = [(int(self.atom_mapping[str(node)][2]),
+                             str(self.atom_mapping[str(node)][3]).strip())
+                            for node in path]
+            except KeyError as e:
+                print(f"Warning: Node {e} not found in atom mappings.")
+                continue
+            steps = []
+            for end1, end2 in zip(residues, residues[1:]):
+                if (end1, end2) not in betweenness:
+                    print(f"Warning: No betweenness data for edge "
+                          f"({residue_label(*end1)}, {residue_label(*end2)}).")
+                    continue
+                thickness = (1 + 10 * betweenness[(end1, end2)]
+                             / (max_betweenness or 1))
+                steps.append((end1[1], str(end1[0]), end2[1], str(end2[0]),
+                              round(TOP_PATH_RADIUS * thickness, 3)))
+            top_paths.append((residues, steps))
+
         try:
-            # Open the output PyMOL script file
             with open(output_pml_file, 'w') as f:
-                written_selections = set()
-                written_distances = set()
-                written_spheres = set()
-                # Load the PDB file
-                f.write(f"load {self.pdb_file}\n")
-                # Process paths
-                for path in paths:
-                    for i in range(len(path) - 1):
-                        node1 = path[i]
-                        node2 = path[i + 1]
-                        # Atom mappings
-                        try:
-                            res_name1, atom_name1, res_num1, chain_id1 = \
-                            self.atom_mapping[str(node1)]
-                            res_name2, atom_name2, res_num2, chain_id2 = \
-                            self.atom_mapping[str(node2)]
-                        except KeyError as e:
-                            print(
-                                f"Warning: Node {e} not found in atom mappings.")
-                            continue
-
-                        # Edge betweenness
-                        edge_betweenness_row = betweenness_df[
-                            ((betweenness_df['Res1'] == res_num1) & (
-                                        betweenness_df['Res2'] == res_num2)) |
-                            ((betweenness_df['Res1'] == res_num2) & (
-                                        betweenness_df['Res2'] == res_num1))
-                            ]
-                        if edge_betweenness_row.empty:
-                            print(
-                                f"Warning: No betweenness data for edge ({node1}, {node2}).")
-                            continue
-
-                        betweenness_value = edge_betweenness_row.iloc[0][
-                            'Betweenness']
-                        norm_betweenness = betweenness_value / max_betweenness
-                        thickness = 1 + 10 * norm_betweenness
-
-                        # Selection commands
-                        selection1 = f"select resi_{res_num1}, chain {chain_id1} and resi {res_num1} and name {atom_name1}"
-                        selection2 = f"select resi_{res_num2}, chain {chain_id2} and resi {res_num2} and name {atom_name2}"
-                        if selection1 not in written_selections:
-                            f.write(f"{selection1}\n")
-                            written_selections.add(selection1)
-                        if selection2 not in written_selections:
-                            f.write(f"{selection2}\n")
-                            written_selections.add(selection2)
-
-                        # Sphere commands
-                        sphere_cmd1 = f"show spheres, resi {res_num1} and chain {chain_id1} and name {atom_name1}"
-                        sphere_cmd2 = f"show spheres, resi {res_num2} and chain {chain_id2} and name {atom_name2}"
-                        if sphere_cmd1 not in written_spheres:
-                            f.write(f"{sphere_cmd1}\n")
-                            written_spheres.add(sphere_cmd1)
-                        if sphere_cmd2 not in written_spheres:
-                            f.write(f"{sphere_cmd2}\n")
-                            written_spheres.add(sphere_cmd2)
-
-                        # Distance commands
-                        sorted_res = sorted([(res_num1, chain_id1, atom_name1),
-                                             (
-                                             res_num2, chain_id2, atom_name2)])
-                        distance_key = f"edge_{sorted_res[0][0]}_{sorted_res[1][0]}"
-                        distance_cmd = (
-                            f"distance {distance_key}, "
-                            f"chain {sorted_res[0][1]} and resi {sorted_res[0][0]} and name {sorted_res[0][2]}, "
-                            f"chain {sorted_res[1][1]} and resi {sorted_res[1][0]} and name {sorted_res[1][2]}"
-                        )
-                        if distance_cmd not in written_distances:
-                            f.write(f"{distance_cmd}\n")
-                            f.write(
-                                f"set dash_width, {thickness:.2f}, {distance_key}\n")
-                            written_distances.add(distance_cmd)
+                structure = self._structure_name()
+                f.write(self._load_command())
+                residues = list(dict.fromkeys(
+                    residue for path, _ in top_paths for residue in path))
+                if residues:
+                    # The paths' atoms copied once into a small hidden object:
+                    # every selection below then searches a few hundred atoms
+                    # instead of the whole structure
+                    for i in range(0, len(residues), 50):
+                        chunk = " or ".join(residue_selection(*residue)
+                                            for residue in residues[i:i + 50])
+                        previous = "_top_paths_sel or " if i else ""
+                        f.write(f"select _top_paths_sel, "
+                                f"{previous}({chunk})\n")
+                    f.write(f"create _top_paths_atoms, "
+                            f"{structure} and _top_paths_sel\n")
+                    f.write("delete _top_paths_sel\n")
+                    f.write("disable _top_paths_atoms\n")
+                    # The steps are drawn as cylinders, one object per path:
+                    # a distance object has one width only, and one distance
+                    # object per step took minutes to open for long paths
+                    f.write(TOP_PATHS_PYTHON)
+                for i, (path, steps) in enumerate(top_paths, start=1):
+                    name = f"path_{i}"
+                    f.write(f"/_compass_path_steps('{name}_edges', "
+                            f"{steps!r})\n")
+                    selection = " or ".join(residue_selection(*residue)
+                                            for residue in path)
+                    f.write(f"create {name}_residues, "
+                            f"_top_paths_atoms and ({selection})\n")
+                    f.write(f"hide everything, {name}_residues\n")
+                    f.write(f"show spheres, {name}_residues\n")
+                    f.write(f"group {name}, {name}_*\n")
+                    f.write(f"group {name}, action=close\n")
+                    f.write(f"group top_paths, {name}\n")
+                if residues:
+                    f.write("delete _top_paths_atoms\n")
+                f.write("group top_paths, action=close\n")
 
                 # Finalize script
-                f.write("hide labels\n")
-                f.write("set dash_gap, 0\n")
-                f.write("set dash_color, grey10\n")
                 f.write("bg_color white\n")
                 f.write("set sphere_transparency, 0.3\n")
                 f.write("set sphere_scale, 0.5\n")
+                # Last, so it stays in view below the commands PyMOL echoes.
+                # A disabled group remembers which members were on, so
+                # switching top_paths off and one path on shows them all again
+                f.write(TOP_PATHS_HELP)
 
             print(f"🧊 PyMOL script for top shortest paths saved to {output_pml_file}")
         except Exception as e:
@@ -483,63 +610,39 @@ class PyMOLVisualizer:
     def write_pml_script_for_alternative_paths(self, alternative_paths_file,
                                                output_pml_file):
         """
-        Generates a PyMOL script to draw lines connecting consecutive residues in the top shortest paths.
-        Edge thickness is based on edge betweenness values.
+        Generates a PyMOL script showing the paths found between two residues
+        as one coloured group each: path_1 the cheapest, path_2 the next.
 
         Args:
-            top_50_file (str): Path to the file containing top shortest paths and mapped residues.
-            edge_betweenness_file (str): Path to the file containing edge betweenness values.
+            alternative_paths_file (str): The paths, one per line, as written
+                by NetworkParameters.find_alternative_paths.
             output_pml_file (str): Path to the output PyMOL script file.
         """
-        # Read paths and mapped paths from the file
+        # Each line holds a path whose steps are written "number, chain", or
+        # "number" when the chain is blank
         paths = []
         try:
             with open(alternative_paths_file, 'r') as f:
-                lines = f.readlines()
-                for line in lines:
-                    if 'Path' in line or 'Alternative Path' in line:
-                        # Extract the path from the line
-                        path_info = re.search(r':\s*(.*)', line)
-                        if path_info:
-                            path_str = path_info.group(1).strip()
-                            # Parse residue-chain pairs (e.g., "1060,A")
-                            path = [
-                                tuple(node.strip().split(','))
-                                for node in path_str.split('->')
-                                if ',' in node
-                            ]
-                            paths.append(path)
+                for line in f:
+                    if ':' not in line:
+                        continue
+                    steps = line.split(':', 1)[1].split('->')
+                    paths.append(
+                        [tuple(part.strip()
+                               for part in (step + ',').split(',')[:2])
+                         + (None,) for step in steps])
         except Exception as e:
             print(f"Error reading alternative paths file: {e}")
             return
 
-        # Open the output file for writing
         try:
             with open(output_pml_file, 'w') as f:
-                # Load the PDB file
-                f.write(f"load {self.pdb_file}\n")
-                # Process each path and corresponding residues
-                for path in paths:
-                    for i in range(len(path) - 1):
-                        res_num1, chain_id1 = path[i]
-                        res_num2, chain_id2 = path[i + 1]
-                        # Write PyMOL commands for selections and visualization
-                        f.write(
-                            f"select resi_{res_num1}, chain {chain_id1} and resi {res_num1} and (name CA or name C5')\n")
-                        f.write(
-                            f"select resi_{res_num2}, chain {chain_id2} and resi {res_num2} and (name CA or name C5')\n")
-                        f.write(
-                            f"show spheres, chain {chain_id1} and resi {res_num1} and (name CA or name C5') or chain {chain_id2} and resi {res_num2} and (name CA or name C5')\n")
-                        f.write(
-                            f"distance edge_{res_num1}_{res_num2}, "
-                            f"chain {chain_id1} and resi {res_num1} and (name CA or name C5'), "
-                            f"chain {chain_id2} and resi {res_num2} and (name CA or name C5')\n"
-                        )
+                f.write(self._load_command())
+                self._write_path_groups(f, paths)
                 # Finalize the PyMOL script
-                f.write("hide labels \n")
-                f.write("set dash_gap, 0 \n")
-                f.write("set dash_color, grey10 \n")
+                f.write("hide labels\n")
+                f.write("set dash_gap, 0\n")
                 f.write("bg_color white\n")
-                f.write("set sphere_transparency, 0.3 \n")
+                f.write("set sphere_transparency, 0.3\n")
         except Exception as e:
             print(f"Error writing PyMOL script to file: {e}")
