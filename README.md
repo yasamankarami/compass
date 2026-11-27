@@ -11,19 +11,10 @@ The code as used in the paper is tagged `v1.0+jctc2025`. Later releases fix smal
 
 
 ## Installation
-The installation of **compass** is straightforward. It needs Python 3.10 or newer; just type the following command in your terminal (ideally inside a virtual environment):
+The installation of **compass** is straightforward. It needs Python 3.10 or newer; just type the following command in your terminal (it works in a venv or a conda environment):
 
 ```bash
    pip install "git+https://github.com/yasamankarami/compass.git"
-```
-
-Alternatively, if you've got Anaconda or Miniconda up and running:
-
-```bash
-   git clone https://github.com/yasamankarami/compass.git
-   cd compass
-   conda env create -f environment.yml
-   conda activate compass  
 ```
    
 ## Basic usage
@@ -46,7 +37,7 @@ Optional outputs can be switched off when they are not needed:
 
 ## Documentation
 
-For comprehensive documentation and tutorials, visit [the wiki](../../wiki).
+For comprehensive documentation and tutorials, visit [the wiki](https://github.com/yasamankarami/compass/wiki).
 
 ## Contributing
 To report a bug or propose a change, open an issue on the repository.

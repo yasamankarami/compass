@@ -41,7 +41,8 @@ dev = ["pytest==8.3.3", "uv>=0.5", "packaging>=23"]
 
 [project.urls]
 Source = "https://github.com/yasamankarami/compass"
-Paper = "https://doi.org/10.1101/2025.02.14.638259"
+Development = "https://gitlab.inria.fr/delta/compass"
+Paper = "https://doi.org/10.1021/acs.jctc.5c00445"
 
 [project.scripts]
 compass = "compass.runner:runner"
