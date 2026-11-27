@@ -288,7 +288,7 @@ class PyMOLVisualizer:
         # Write initial structure loading and visualization commands
         for file in output_files.values():
             file.write(self._load_command())
-            file.write(f"show_as cartoon, structure\n")
+            file.write(f"show_as cartoon, {self._structure_name()}\n")
             file.write(f"set cartoon_transparency, 0.6\n")
 
         # Set sphere size based on centrality
@@ -550,7 +550,7 @@ class PyMOLVisualizer:
                 thickness = (1 + 10 * betweenness[(end1, end2)]
                              / (max_betweenness or 1))
                 steps.append((end1[1], str(end1[0]), end2[1], str(end2[0]),
-                              round(TOP_PATH_RADIUS * thickness, 3)))
+                              round(float(TOP_PATH_RADIUS * thickness), 3)))
             top_paths.append((residues, steps))
 
         try:

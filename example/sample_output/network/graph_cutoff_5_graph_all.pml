@@ -1,5 +1,5 @@
 /import os; cmd.load(os.path.join(os.path.dirname(getattr(cmd._pymol, '__script__', '')), '1kx5_dry.pdb'), '1kx5_dry')
-show_as cartoon, structure
+show_as cartoon, 1kx5_dry
 set cartoon_transparency, 0.6
 show spheres, chain  and resi 1 and (name CA or name C5')
 set sphere_scale, 0.32, chain  and resi 1 and (name CA or name C5')

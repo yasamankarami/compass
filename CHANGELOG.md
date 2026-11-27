@@ -9,6 +9,7 @@ slightly from 1.0 because of the fixes below.
 ### Installation and reproducibility
 
 - Installable with pip (`pyproject.toml`); tested dependency ranges.
+- `environment.yml` removed: install with pip.
 - All random steps are seeded from one configurable seed.
 - Each run writes `provenance.json` (versions, configuration, seeds, input checksums).
 - Regression test that reruns the example and compares it with the reference output.
@@ -33,7 +34,8 @@ slightly from 1.0 because of the fixes below.
 
 ### PyMOL scripts
 
-- Scripts open from any folder, show the topology structure, and handle blank chain IDs.
+- Scripts open from any folder, show the topology structure, and handle blank chain IDs;
+  `graph_all.pml` shows the structure as cartoon again.
 - Top paths: one group per path (`path_1`, `path_2`, …), line thickness from edge
   betweenness; `hide_paths` / `show_paths` help show one path at a time.
 - Alternative paths: one coloured group per path.
