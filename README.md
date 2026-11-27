@@ -23,6 +23,17 @@ As a command-line tool, **compass** requires only the path to a well-structured 
    compass path-to-config-file.cfg
 ``` 
 
+Optional outputs can be switched off when they are not needed:
+
+- `--no-images`: no PNG plots
+- `--no-pymol`: no PyMOL scripts
+- `--no-shortest-paths`: no shortest paths between all residue pairs, and so no top paths
+  (the slowest and largest output)
+
+```bash
+   compass path-to-config-file.cfg --no-images --no-pymol --no-shortest-paths
+```
+
 ## Documentation
 
 For comprehensive documentation and tutorials, visit [the wiki](../../wiki).

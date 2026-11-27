@@ -36,6 +36,14 @@ def parse_cli():
     parser.add_argument("config", help="path to the configuration file")
     parser.add_argument("--version", action="version",
                         version=f"compass {compass.__version__}")
+    parser.add_argument("--no-images", action="store_true",
+                        help="do not write the PNG plots")
+    parser.add_argument("--no-pymol", action="store_true",
+                        help="do not write the PyMOL scripts")
+    parser.add_argument("--no-shortest-paths", action="store_true",
+                        help="do not compute the shortest paths between all "
+                             "residue pairs, nor the top paths that come "
+                             "from them (the slowest and largest output)")
     return parser.parse_args()
 
 
@@ -49,8 +57,13 @@ def runner():
     start_time, start_resources = timestamp(), resource_usage(RUSAGE_SELF)
     first_timer = time.time()
     # Parse command line and configuration file
-    config_path = parse_cli().config
+    cli = parse_cli()
+    config_path = cli.config
     arg, dict_arg = cfg.parse_params(config_path)
+    # Optional outputs, all written unless switched off on the command line
+    arg.images = not cli.no_images
+    arg.pymol = not cli.no_pymol
+    arg.shortest_paths = not cli.no_shortest_paths
 
     # Derive one seed per stochastic step and record how this run was made
     seeds = {step: derive_seed(arg.seed, step) for step in
@@ -104,7 +117,10 @@ def runner():
     # a trajectory that lists the atoms in another order than the topology
     # mixes them up within each residue, and PyMOL then finds no secondary
     # structure. Other topologies get the first frame of the first trajectory.
-    if os.path.splitext(arg.topo)[1].lower() == '.pdb':
+    # Only the PyMOL scripts use it.
+    if not arg.pymol:
+        arg.pdb_file_path = None
+    elif os.path.splitext(arg.topo)[1].lower() == '.pdb':
         arg.pdb_file_path = arg.topo
     else:
         dirname, filename = os.path.split(arg.topo)
@@ -118,7 +134,8 @@ def runner():
     print(f' ⏳  Until graphs construction: {graph_time} s')
 
     # Compute network parameters
-    gn.process_graph_files(arg.network_dir, dist_cutoffs[0])
+    gn.process_graph_files(arg.network_dir, dist_cutoffs[0],
+                           shortest_paths=arg.shortest_paths)
     network_time = round(time.time() - first_timer, 2)
     print(f' ⏳  Until network parameters computed: {network_time} s')
 
@@ -133,10 +150,11 @@ def runner():
     # =========================================================================
     # 6. Generate PyMOL scripts
     # =========================================================================
-    gn.generate_pymol_scripts(
-        arg.network_dir, arg.pdb_file_path, dist_cutoffs[0], dist_cutoffs[1],
-        communities_seed=seeds["pymol_communities"],
-        cliques_seed=seeds["pymol_cliques"])
+    if arg.pymol:
+        gn.generate_pymol_scripts(
+            arg.network_dir, arg.pdb_file_path, dist_cutoffs[0],
+            dist_cutoffs[1], communities_seed=seeds["pymol_communities"],
+            cliques_seed=seeds["pymol_cliques"])
     if dict_arg["paths"]["find_path"] == 'True':
         # Every source with every target, each pair once
         source_residues, target_residues = (

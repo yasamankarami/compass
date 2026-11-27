@@ -55,18 +55,21 @@ def process_graphs(param_space, distance_cutoffs):
         # Plot and save histogram
         output_file_prefix = os.path.join(param_space.network_dir,
                                           f"graph_cutoff_{distance_cutoff}")
-        graph_constructor.plot_and_save_histogram(G,
-                                                  output_file_prefix=output_file_prefix)
+        if getattr(param_space, 'images', True):
+            graph_constructor.plot_and_save_histogram(
+                G, output_file_prefix=output_file_prefix)
         print(
             f" 🖥️  Processed graph for cutoff {distance_cutoff} in {round(time.time() - start_time, 2)} seconds")
 
 
-def process_graph_files(results_dir, dist_cutoff_graph):
+def process_graph_files(results_dir, dist_cutoff_graph, shortest_paths=True):
     """
     Process all graph files in the specified results directory.
 
     Args:
         results_dir (str): Path to the directory containing the result files.
+        shortest_paths (bool): Whether to compute the shortest paths between
+            all residue pairs and the top paths taken from them.
     """
     # List all .json files in the results directory
     for filename in os.listdir(results_dir):
@@ -97,9 +100,10 @@ def process_graph_files(results_dir, dist_cutoff_graph):
             lengths_file = os.path.join(results_dir,
                                         f"{prefix}_shortest_path_lengths.txt")
 
-            shortest_paths = network_parameters.compute_shortest_paths(
-                shortest_paths_file,  # File for all shortest paths
-                top_shortest_paths_file)
+            if shortest_paths:
+                network_parameters.compute_shortest_paths(
+                    shortest_paths_file,  # File for all shortest paths
+                    top_shortest_paths_file)
             centralities = network_parameters.calculate_centralities()
             network_parameters.save_centrality_measures(centralities,
                                                         centralities_file)
@@ -135,7 +139,7 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
             network_parameters.find_alternative_paths(source_res, target_res,
                                                       alt_paths_file)
             output_pml_file = os.path.join(results_dir, f"{prefix}.pml")
-            if os.path.exists(alt_paths_file):
+            if pdb_file and os.path.exists(alt_paths_file):
                 visualizer.write_pml_script_for_alternative_paths(
                     alt_paths_file, output_pml_file)
                 # print(f" 🧩  Alternative paths were being written to {alt_paths_file}")
@@ -263,9 +267,9 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                                               os.path.join(
                                                                   results_dir,
                                                                   f"{prefix}_paths.pml"))
-            visualizer.write_pml_script_for_top_shortest_paths(top_15_file,
-                                                               edge_betweenness_file,
-                                                               output_top_paths)
+            if os.path.exists(top_15_file):
+                visualizer.write_pml_script_for_top_shortest_paths(
+                    top_15_file, edge_betweenness_file, output_top_paths)
 
     for filename in os.listdir(results_dir):
         if filename.endswith('.json') and filename.startswith(
