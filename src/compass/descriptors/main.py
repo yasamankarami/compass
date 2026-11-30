@@ -57,7 +57,7 @@ def compute_descriptors(mini_traj, trajs, arg, resids_to_atoms, resids_to_noh,
 
     comp_time = round(time.time() - first_timer, 2)
     print(
-        f" ⏱️  Until compilation of descriptors-related functions: {comp_time} s")
+        f" Until compilation of descriptors-related functions: {comp_time} s")
 
     # Do a first pass to compute most descriptors
     chunks = tt.get_xyz_chunks(trajs, arg.topo, chunk_size=100)
@@ -107,8 +107,8 @@ def compute_descriptors(mini_traj, trajs, arg, resids_to_atoms, resids_to_noh,
     mi, gc = corr.compute_gc_matrix(corr_coords)
 
     running_time = round(time.time() - first_timer, 2)
-    print(f" 📋 System details: number of frames are {n_frames}")
-    print(f" ⏱️  Until descriptors computed: {running_time} s")
+    print(f" System details: number of frames are {n_frames}")
+    print(f" Until descriptors computed: {running_time} s")
     return ave_min_dist, occ_nb, cp, occ_sb, occ_hb, occ_int, mi, gc
 
 
@@ -154,7 +154,7 @@ def get_chunk_info(traj_coords, resids_to_atoms, resids_to_noh, nb_cut, sb_cut,
     pair_sb_sum = np.zeros(n_pairs)
     pair_hb_sum = np.zeros(n_pairs)
     pair_int_sum = np.zeros(n_pairs)
-    # print(f" 📋 System details: Number of frames are {n_frames}, number of backbone atoms are {n_resids}")
+    # print(f" System details: Number of frames are {n_frames}, number of backbone atoms are {n_resids}")
     # Compute all interactions for each frame in parallel
     for frame in prange(n_frames):
         frame_coords = traj_coords[frame]

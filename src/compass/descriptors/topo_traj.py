@@ -74,9 +74,9 @@ def prepare_datastructures(arg, first_timer):
     corr_indices = [calphas[i] for i in range(len(calphas))]
 
     prep_time = round(time.time() - first_timer, 2)
-    print(f" 📋 System details: number of trajectories are {len(trajs)}")
-    print(f" 📋 System details: number of residues are {len(calphas)}")
-    print(f" ⏱️  Until datastructures prepared: {prep_time} s")
+    print(f" System details: number of trajectories are {len(trajs)}")
+    print(f" System details: number of residues are {len(calphas)}")
+    print(f" Until datastructures prepared: {prep_time} s")
 
     return (
         mini_traj, trajs, resids_to_atoms, resids_to_noh, calphas, oxy, nitro,
