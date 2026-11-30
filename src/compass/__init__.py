@@ -1,17 +1,11 @@
-import sys
+from importlib.metadata import PackageNotFoundError, version
 
-if sys.version_info[:2] >= (3, 8):
-    # TODO: Import directly (no need for conditional) when `python_requires = >= 3.8`
-    from importlib.metadata import PackageNotFoundError, \
-        version  # pragma: no cover
-else:
-    from importlib_metadata import PackageNotFoundError, \
-        version  # pragma: no cover
+# Name of the package on PyPI, which differs from the module name: "compass"
+# is taken there. Install with `pip install mdcompass`, import as `compass`.
+__distribution__ = "mdcompass"
 
 try:
-    # Change here if project is renamed and does not equal the package name
-    dist_name = __name__
-    __version__ = version(dist_name)
+    __version__ = version(__distribution__)
 except PackageNotFoundError:  # pragma: no cover
     __version__ = "unknown"
 finally:

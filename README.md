@@ -14,6 +14,12 @@ The code as used in the paper is tagged `v1.0+jctc2025`. Later releases fix smal
 The installation of **compass** is straightforward. It needs Python 3.10 or newer; just type the following command in your terminal (it works in a venv or a conda environment):
 
 ```bash
+   pip install mdcompass
+```
+
+The package is called **mdcompass** on PyPI, as the name compass was already taken there; the command and the Python module are still called `compass`. To install the latest code from the repository instead:
+
+```bash
    pip install "git+https://github.com/yasamankarami/compass.git"
 ```
    
