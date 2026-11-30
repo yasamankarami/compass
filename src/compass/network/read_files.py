@@ -66,11 +66,11 @@ class ReadFiles:
             residue_name, atom_name, residue_id, chain_id)
             index_counter += 1
 
-        print(f" 🔍  Processing matrices for graph construction")
-        print(f" 📦  Processed {amino_acid_count} amino acid residues.")
-        print(f" 🧬  Processed {nucleic_acid_count} nucleic acid residues.")
-        print(f" ⚙️   Total residues processed: {len(atoms)}.")
-        print(f" 🕸️  Graph network construction is complete.")
+        print(f" Processing matrices for graph construction")
+        print(f" Processed {amino_acid_count} amino acid residues.")
+        print(f" Processed {nucleic_acid_count} nucleic acid residues.")
+        print(f" Total residues processed: {len(atoms)}.")
+        print(f" Graph network construction is complete.")
         return atom_mapping, atoms
 
     def load_graph_and_mapping(self, input_file):

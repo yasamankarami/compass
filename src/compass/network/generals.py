@@ -59,7 +59,7 @@ def process_graphs(param_space, distance_cutoffs):
             graph_constructor.plot_and_save_histogram(
                 G, output_file_prefix=output_file_prefix)
         print(
-            f" 🖥️  Processed graph for cutoff {distance_cutoff} in {round(time.time() - start_time, 2)} seconds")
+            f" Processed graph for cutoff {distance_cutoff} in {round(time.time() - start_time, 2)} seconds")
 
 
 def process_graph_files(results_dir, dist_cutoff_graph, shortest_paths=True):
@@ -142,7 +142,7 @@ def find_paths(pdb_file, results_dir, dist_cutoff_graph, source_res,
             if pdb_file and os.path.exists(alt_paths_file):
                 visualizer.write_pml_script_for_alternative_paths(
                     alt_paths_file, output_pml_file)
-                # print(f" 🧩  Alternative paths were being written to {alt_paths_file}")
+                # print(f" Alternative paths were being written to {alt_paths_file}")
 
 
 def process_graph_files_for_communities_and_cliques(results_dir,
@@ -179,7 +179,7 @@ def process_graph_files_for_communities_and_cliques(results_dir,
             community_detector.save_communities_to_file(communities_leiden,
                                                         communities_file)
             print(
-                f" 🧩  Communities detected using Leiden algorithm saved to {communities_file}")
+                f" Communities detected using Leiden algorithm saved to {communities_file}")
 
     for filename in os.listdir(results_dir):
         if filename.endswith('.json') and filename.startswith(
@@ -255,7 +255,7 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                                                   f"{prefix}_graph"))
 
             if os.path.exists(top_nodes_file):
-                # print(f" ⚙️ Processing: {pdb_file}, {top_nodes_file}, {output_pml_file}")
+                # print(f" Processing: {pdb_file}, {top_nodes_file}, {output_pml_file}")
                 visualizer.highlight_top_nodes_pml(pdb_file, atom_mapping,
                                                    top_nodes_file,
                                                    output_pml_file)
@@ -284,4 +284,4 @@ def generate_pymol_scripts(results_dir, pdb_file, dist_cutoff_graph,
                 visualizer.cliques_pml(cliques_file, output_pml_cliques,
                                        seed=cliques_seed)
 
-            print(f" 🖥️  PyMOL scripts generated.")
+            print(f" PyMOL scripts generated.")

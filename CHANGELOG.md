@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-11-30)
+
+- Console messages no longer start with emoji. Results are unchanged.
+
 ## 1.1 (2026-11-27)
 
 Maintenance release. `v1.0+jctc2025` is the code as published with Bheemireddy et al.,

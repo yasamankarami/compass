@@ -195,7 +195,7 @@ class PyMOLVisualizer:
             f.write("show cartoon\n")
             f.write("bg_color white\n")
 
-        print(f" 🧊  PyMOL script for communities saved to {output_pml_file}")
+        print(f" PyMOL script for communities saved to {output_pml_file}")
 
     def parse_cliques_file(self, cliques_file):
         """
@@ -264,7 +264,7 @@ class PyMOLVisualizer:
             f.write("set sphere_scale, 0.7\n")
             f.write("bg_color white\n")
 
-        print(f" 🧊  PyMOL script for cliques saved to {output_pml}")
+        print(f" PyMOL script for cliques saved to {output_pml}")
 
     def graph_pml(self, centrality_file, edge_betweenness_file, output_pml):
         """
@@ -336,7 +336,7 @@ class PyMOLVisualizer:
             file.close()
 
         print(
-            f" 🧊  PyMOL script for graph attributes saved with prefix {output_pml}")
+            f" PyMOL script for graph attributes saved with prefix {output_pml}")
 
     def highlight_top_nodes_pml(self, pdb_file, atom_mapping, nodes_file,
                                 output_pml_file):
@@ -391,7 +391,7 @@ class PyMOLVisualizer:
                 f.write("bg_color white\n")
 
             print(
-                f" 🧊 PyMOL script to highlight top nodes saved to {output_pml_file}")
+                f" PyMOL script to highlight top nodes saved to {output_pml_file}")
 
         except FileNotFoundError as e:
             print(f"Error: File not found - {e}")
@@ -425,7 +425,7 @@ class PyMOLVisualizer:
                 f.write(f"color black, path_{res1}_{res2}\n")
                 f.write(f"hide labels, path_{res1}_{res2}\n")
 
-        print(f" 🧊  PyMOL script for residue paths saved to {output_pml_file}")
+        print(f" PyMOL script for residue paths saved to {output_pml_file}")
 
     # def read_edge_betweenness_file(edge_betweenness_file):
 
@@ -603,7 +603,7 @@ class PyMOLVisualizer:
                 # switching top_paths off and one path on shows them all again
                 f.write(TOP_PATHS_HELP)
 
-            print(f"🧊 PyMOL script for top shortest paths saved to {output_pml_file}")
+            print(f" PyMOL script for top shortest paths saved to {output_pml_file}")
         except Exception as e:
             print(f"Error writing PyMOL script to file: {e}")
 

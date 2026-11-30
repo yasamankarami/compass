@@ -131,13 +131,13 @@ def runner():
 
     gn.process_graphs(arg, dist_cutoffs)
     graph_time = round(time.time() - first_timer, 2)
-    print(f' ⏳  Until graphs construction: {graph_time} s')
+    print(f' Until graphs construction: {graph_time} s')
 
     # Compute network parameters
     gn.process_graph_files(arg.network_dir, dist_cutoffs[0],
                            shortest_paths=arg.shortest_paths)
     network_time = round(time.time() - first_timer, 2)
-    print(f' ⏳  Until network parameters computed: {network_time} s')
+    print(f' Until network parameters computed: {network_time} s')
 
     # Compute communities and cliques
     gn.process_graph_files_for_communities_and_cliques(arg.network_dir,
@@ -145,7 +145,7 @@ def runner():
                                                        dist_cutoffs[1],
                                                        seed=seeds["leiden"])
     clique_time = round(time.time() - first_timer, 2)
-    print(f' ⏳  Until communities and cliques detection: {clique_time} s')
+    print(f' Until communities and cliques detection: {clique_time} s')
 
     # =========================================================================
     # 6. Generate PyMOL scripts
@@ -171,7 +171,7 @@ def runner():
     real_time = end_time - start_time
     user_time = end_resources.ru_utime - start_resources.ru_utime
     system_time = end_resources.ru_stime - start_resources.ru_stime
-    print(f" ⏳  User Time: {user_time:.2f} seconds")
-    print(f" ⏳  System Time: {system_time:.2f} seconds")
-    print(f" ⏳  Wall Clock Time: {real_time:.2f} seconds")
+    print(f" User Time: {user_time:.2f} seconds")
+    print(f" System Time: {system_time:.2f} seconds")
+    print(f" Wall Clock Time: {real_time:.2f} seconds")
     print(f"**** -------Normal Termination -------****")

@@ -97,7 +97,7 @@ class NetworkParameters:
 
         end_time = time.time()
         print(
-            f" 📐  Shortest paths computation completed in {end_time - start_time:.2f} seconds")
+            f" Shortest paths computation completed in {end_time - start_time:.2f} seconds")
         return shortest_paths, path_lengths
 
     def _collect_paths_until_threshold(self, nodes, shortest_paths,
@@ -223,7 +223,7 @@ class NetworkParameters:
                             f"Error processing path {source} -> {target}: {str(e)}")
 
         print(
-            f" 📥  Top 50 shortest paths with node and residue mapping written to {top_file}")
+            f" Top 50 shortest paths with node and residue mapping written to {top_file}")
 
     def _node_of(self, residue):
         """Graph node of a residue written as `number:chain` or `number:`"""
@@ -451,4 +451,4 @@ class NetworkParameters:
                 f.write(f"Node ({res_num0}, {chain_id0})\n")
 
         print(
-            f" 📥  Top 5% nodes identified and saved as allosteric hotspots to {output_file} ")
+            f" Top 5% nodes identified and saved as allosteric hotspots to {output_file} ")
