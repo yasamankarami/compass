@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-11-30)
+
+- Published on PyPI as `mdcompass` (`pip install mdcompass`), as the name compass was
+  already taken there. The command and the Python module are still `compass`.
+- numpy 1.23 or newer, the oldest version that mdtraj 1.10.2 accepts.
+
 ## 1.1.1 (2026-11-30)
 
 - Console messages no longer start with emoji. Results are unchanged.

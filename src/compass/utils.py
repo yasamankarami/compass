@@ -59,7 +59,7 @@ def dependency_versions():
         versions: dict mapping each dependency name to its installed version
     """
     versions = {}
-    for requirement in requires("compass") or []:
+    for requirement in requires(compass.__distribution__) or []:
         if "extra ==" in requirement:
             continue
         name = re.split(r"[<>=!~;\[ ]", requirement, maxsplit=1)[0]

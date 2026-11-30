@@ -417,7 +417,7 @@ def build_wheel(work_dir):
     out.mkdir(parents=True, exist_ok=True)
     run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--wheel-dir",
          str(out), str(REPO)])
-    built = sorted(out.glob("compass-*.whl"))
+    built = sorted(out.glob("mdcompass-*.whl"))
     if not built:
         raise SystemExit("could not build the compass wheel")
     return built[-1]
