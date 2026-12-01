@@ -15,7 +15,7 @@ PATH_COLORS = ["skyblue", "orange", "forest", "magenta", "yelloworange",
 
 # Radius in angstrom of a top-path step per unit of line thickness, which
 # runs from 1 to 11 with the step's edge betweenness
-TOP_PATH_RADIUS = 0.12
+TOP_PATH_RADIUS = 0.08
 
 # Draws a top path's steps in PyMOL as dark grey cylinders, in one object:
 # _compass_path_steps(name, [(chain1, resi1, chain2, resi2, radius), ...])
