@@ -33,11 +33,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-testing = ["pytest==8.3.3"]
+testing = ["pytest==9.0.3"]
 # For scripts/compat_matrix.py only. uv supplies the interpreters the version
 # matrix needs and shares one wheel cache across environments; the script falls
 # back to venv and pip without it, limited to the interpreters already present.
-dev = ["pytest==8.3.3", "uv>=0.5", "packaging>=23"]
+dev = ["pytest==9.0.3", "uv>=0.5", "packaging>=23"]
 
 [project.urls]
 Source = "https://github.com/yasamankarami/compass"
